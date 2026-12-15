@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ミニゲームひろば</title>
+<style>
+  body { margin: 0; font-family: sans-serif; background: #f4f4f8; color: #333; text-align: center; }
+  header { background: #fff; padding: 14px; font-size: 20px; font-weight: bold; }
+  .screen { padding: 16px; }
+  .hidden { display: none; }
+  #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: none; border-radius: 16px; padding: 20px 8px; font-size: 16px; color: #333; }
+  .icon { display: block; font-size: 40px; }
+  .ballicon { display: block; width: 90px; margin: 0 auto 8px; }
+  canvas { width: 100%; max-width: 480px; background: #fff; border-radius: 16px; touch-action: none; user-select: none; }
+  .back { margin-bottom: 12px; padding: 8px 16px; font-size: 14px; border: none; border-radius: 12px; background: #fff; color: #333; }
+  .icon2048 { display: block; width: 70px; margin: 0 auto 8px; padding: 22px 0; border-radius: 12px; background: #f4c6ee; color: #5f5270; font-weight: bold; font-size: 22px; }
+  #board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 360px; box-sizing: border-box; margin: 12px auto; padding: 8px; background: #b9aecb; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: bold; font-size: 24px; }
+  .moving { position: absolute; z-index: 2; transition: transform 0.12s ease-in-out; }
+  .back.on { background: #8b74c9; color: #fff; }
+  #field { display: grid; gap: 4px; width: 100%; max-width: 400px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .cell { aspect-ratio: 1; min-width: 0; padding: 0; border: none; border-radius: 8px; background: #c9a7ff; font-size: 18px; font-weight: bold; color: #3d3350; }
+  .cell.open { background: #fff; }
+  .cell.boom { background: #ff8f8f; }
+  .cell.alt { background: #b993f7; }
+  .cell.open.alt { background: #f1eafc; }
+  .cell.boom, .cell.boom.alt { background: #ff8f8f; }
+  .bit { position: fixed; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; z-index: 5; }
+  .stage { position: relative; max-width: 480px; margin: 0 auto; }
+  .popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; width: max-content; max-width: 92%; box-sizing: border-box; padding: 14px 18px; background: rgba(255,255,255,0.96); border-radius: 18px; box-shadow: 0 6px 24px rgba(61,51,80,0.35); animation: pop 0.25s ease-out; }
+  .popup.hidden { display: none; }
+  .popup b { display: block; font-size: 24px; margin-bottom: 10px; color: #3d3350; }
+  .popup button { margin: 0 4px; padding: 10px 16px; border: none; border-radius: 12px; background: #8b74c9; color: #fff; font-size: 15px; }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+  #jump { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* 連打しても拡大や画面の動きが起きないようにする */
+  body.playing { min-height: 100vh; overflow: hidden; touch-action: none; }
+  #table { position: relative; margin: 8px auto 0; width: 100%; max-width: 480px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .slot, .pc { position: absolute; box-sizing: border-box; border-radius: 7px; }
+  .slot { border: 2px dashed #b9aecb; color: #b9aecb; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .pc { background: #fff; border: 1px solid #b9aecb; color: #3d3350; font-weight: bold; text-align: left; padding: 2px 4px; font-size: 14px; line-height: 1.2; transition: left 0.2s, top 0.2s; }
+  .pc i { display: block; font-style: normal; font-size: 24px; text-align: center; }
+  .pc.red { color: #e0527a; }
+  .pc.down { background: repeating-linear-gradient(45deg, #c9a7ff 0 5px, #b993f7 5px 10px); border-color: #fff; color: transparent; }
+  .pc.sel { background: #fff3a8; box-shadow: 0 0 0 3px #ffb46b; }
+  .status { display: flex; justify-content: space-around; max-width: 480px; margin: 0 auto 10px; padding: 8px; background: #8b74c9; color: #fff; border-radius: 12px; font-size: 14px; }
+  .status span { font-weight: bold; font-variant-numeric: tabular-nums; }
+  #tools { margin-top: 16px; }
+  .rankRow { display: flex; align-items: center; gap: 8px; max-width: 480px; margin: 6px auto; padding: 10px 14px; background: #fff; border-radius: 12px; text-align: left; }
+  .rankRow.me { background: #fff3a8; }
+  .rankRow .no { width: 34px; font-weight: bold; color: #8b74c9; }
+  .rankRow .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rankRow .sc { font-weight: bold; font-variant-numeric: tabular-nums; }
+  .box { max-width: 480px; margin: 12px auto; padding: 14px; background: #fff; border-radius: 16px; text-align: left; }
+  .box input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 2px solid #e4dcf0; border-radius: 10px; }
+  .box h3 { margin: 0 0 8px; font-size: 15px; }
+  #myId { display: block; font-size: 26px; letter-spacing: 2px; font-weight: bold; color: #3d3350; user-select: all; -webkit-user-select: all; }
+  .tip { font-size: 13px; color: #776e85; }
+  .box .back { background: #ede4fb; }
+</style>
+</head>
+<body>
+
+<header>🎮 ミニゲームひろば</header>
+
+<!-- 外側：ゲーム一覧 -->
+<div id="home" class="screen">
+  <div id="list">
+    <button class="card" id="openJump"><svg class="ballicon" viewBox="0 0 100 70" aria-hidden="true">
+        <path d="M14 54 Q50 -16 86 54" fill="none" stroke="#bbb" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"/>
+        <circle cx="50" cy="19" r="12" fill="#f28ab2"/>
+        <rect x="44" y="38" width="12" height="24" rx="6" fill="#5a7d5a"/>
+        <rect x="8" y="62" width="84" height="5" rx="2.5" fill="#999"/>
+      </svg>ボール飛び</button>
+    <button class="card" id="open2048"><span class="icon2048">2048</span>2048</button>
+    <button class="card" id="openMine"><span class="icon">💣</span>マインスイーパー</button>
+    <button class="card" id="openSol"><span class="icon">🃏</span>ソリティア</button>
+    <button class="card" disabled><span class="icon">❓</span>じゅんびちゅう</button>
+  </div>
+  <div id="tools">
+    <button class="back" id="openRank">🏆 ランキング</button>
+    <button class="back" id="openMe">👤 プレイヤー</button>
+  </div>
+</div>
+
+<!-- ゲーム画面 -->
+<div id="jump" class="screen hidden">
+  <button class="back" id="back">← もどる</button><br>
+  <div>
+    <button class="back ballLv" data-lv="0">やさしい</button>
+    <button class="back ballLv on" data-lv="1">ふつう</button>
+    <button class="back ballLv" data-lv="2">むずかしい</button>
+  </div>
+  <div class="stage">
+    <canvas id="canvas" width="480" height="240"></canvas>
+    <div class="popup hidden" id="popBall"><b></b><button id="againBall">もう一度</button></div>
+  </div>
+  <p>画面のどこでもタップでジャンプ！</p>
+</div>
+
+<div id="g2048" class="screen hidden">
+  <button class="back" id="back2048">← もどる</button>
+  <button class="back" id="undo">↩ 1つ戻す</button>
+  <button class="back" id="new2048">最初から</button>
+  <br>
+  <button class="back size on" data-size="4">4×4 ふつう</button>
+  <button class="back size" data-size="5">5×5 やさしい</button>
+  <div id="info"></div>
+  <div class="stage">
+    <div id="board"></div>
+    <div class="popup hidden" id="pop2048"><b></b><button id="popNew">最初から</button><button id="popUndo">↩ 1つ戻す</button></div>
+  </div>
+  <p id="msg"></p>
+</div>
+
+<div id="mine" class="screen hidden">
+  <button class="back" id="backMine">← もどる</button><br>
+  <button class="back level" data-level="0">かんたん</button>
+  <button class="back level" data-level="1">ふつう</button>
+  <button class="back level" data-level="2">むずかしい</button><br>
+  <button class="back" id="flag">🚩 はたモード：OFF</button>
+  <p id="mineMsg"></p>
+  <div class="stage">
+    <div id="field"></div>
+    <div class="popup hidden" id="popMine"><b></b><button id="againMine">もう一度</button></div>
+  </div>
+</div>
+
+<div id="sol" class="screen hidden">
+  <div class="status">
+    <div>得点 <span id="solScore">0</span></div>
+    <div>移動 <span id="solMoves">0</span></div>
+    <div>時間 <span id="solTime">0:00</span></div>
+  </div>
+  <button class="back" id="backSol">← もどる</button>
+  <button class="back" id="undoSol">↩ 1つ戻す</button>
+  <button class="back" id="newSol">最初から</button><br>
+  <button class="back draw on" data-draw="1">かんたん（1枚めくり）</button>
+  <button class="back draw" data-draw="3">むずかしい（3枚めくり）</button>
+  <br><button class="back" id="autoSol">⚡ オート移動：OFF</button>
+  <div class="stage">
+    <div id="table"></div>
+    <div class="popup hidden" id="popSol"><b></b><button id="againSol">もう一度</button></div>
+  </div>
+  <p>カードをタップ → 置きたい場所をタップ<br>同じカードをもう1回タップで自動移動</p>
+</div>
+
+<div id="rank" class="screen hidden">
+  <button class="back" id="backRank">← もどる</button>
+  <h2>🏆 ランキング</h2>
+  <div>
+    <button class="back rk" data-game="ball_0">ボール飛び やさしい</button>
+    <button class="back rk on" data-game="ball_1">ボール飛び ふつう</button>
+    <button class="back rk" data-game="ball_2">ボール飛び むずかしい</button>
+    <button class="back rk" data-game="g2048_4">2048 4×4</button>
+    <button class="back rk" data-game="g2048_5">2048 5×5</button>
+  </div>
+  <div id="rankList"></div>
+</div>
+
+<div id="me" class="screen hidden">
+  <button class="back" id="backMe">← もどる</button>
+  <h2>👤 プレイヤー</h2>
+  <div class="box">
+    <h3>なまえ（12文字まで）</h3>
+    <input id="nameInput" maxlength="12" placeholder="ななし">
+    <p><button class="back" id="saveName">なまえを保存</button></p>
+  </div>
+  <div class="box">
+    <h3>あなたのID（引き継ぎコード）</h3>
+    <span id="myId"></span>
+    <p class="tip">別の端末で同じ記録を使うときに入力するよ。人に教えないでね。メモしておくと安心！</p>
+    <button class="back" id="copyId">IDをコピー</button>
+  </div>
+  <div class="box">
+    <h3>別の端末のIDを入力して引き継ぐ</h3>
+    <input id="restoreInput" maxlength="9" placeholder="XXXX-XXXX" autocapitalize="characters">
+    <p><button class="back" id="restoreBtn">このIDで引き継ぐ</button></p>
+  </div>
+  <p id="meMsg"></p>
+</div>
+
+<script>
+// ポップアップを出す・しまう
+const popTimers = {};
+function showPopup(id, title, delay = 0) {
+  clearTimeout(popTimers[id]);
+  popTimers[id] = setTimeout(() => {
+    const p = document.getElementById(id);
+    p.querySelector("b").textContent = title;
+    p.classList.remove("hidden");
+  }, delay);
+}
+function hidePopup(id) {
+  clearTimeout(popTimers[id]);
+  document.getElementById(id).classList.add("hidden");
+}
+const home = document.getElementById("home");
+const jump = document.getElementById("jump");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const GROUND = 200;   // 地面の高さ
+const SIZE = 30;      // ボールの大きさ
+const START = 5;      // 最初の速さ
+// start=最初の速さ、accel=加速のしかた、max=最高の速さ
+const BALL = [
+  { start: 4, accel: 0.003, max: START * 3, key: "ballBestEasy" },
+  { start: START, accel: 0.005, max: START * 5, key: "ballBest" },
+  { start: 7, accel: 0.008, max: START * 5, key: "ballBestHard" }
+];
+let ballLv = 1;
+let y, speedY, speed, barX, barH, score, state, last, loopId;
+
+// 最高スコアを読み込む（保存できない環境でもゲームは動く）
+let best = 0;
+function loadBest() {
+  best = 0;
+  try { best = Number(localStorage.getItem(BALL[ballLv].key)) || 0; } catch (e) {}
+}
+loadBest();
+
+function reset() {
+  y = GROUND - SIZE;
+  speedY = 0;
+  barX = canvas.width;
+  barH = 40;
+  speed = BALL[ballLv].start;
+  score = 0;
+  hidePopup("popBall");
+  state = "ready";    // ready → play → over
+}
+
+function tap() {
+  if (state === "ready") state = "play";
+  if (state === "over") return;             // 「もう一度」ボタンで再開
+  if (y >= GROUND - SIZE) speedY = -12;   // 地面にいるときだけジャンプ
+}
+
+function update(step) {
+  if (state !== "play") return;
+  speed = Math.min(speed + BALL[ballLv].accel * step, BALL[ballLv].max);  // 少しずつ加速
+
+  speedY += 0.7 * step;                   // 重力
+  y += speedY * step;
+  if (y > GROUND - SIZE) { y = GROUND - SIZE; speedY = 0; }
+
+  barX -= speed * step;
+  if (barX < -20) {
+    // 速いほど次の棒を遠くから出す（よけられなくならないように）
+    barX = canvas.width + speed * 30 + Math.random() * 150;
+    barH = 25 + Math.random() * 35;
+    score++;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(BALL[ballLv].key, best); } catch (e) {}
+      submitBest("ball_" + ballLv, best);
+    }
+  }
+
+  // ぶつかった？（ボールの中心と、棒のいちばん近い点との距離で判定）
+  const cx = 60 + SIZE / 2;
+  const cy = y + SIZE / 2;
+  const nx = Math.max(barX, Math.min(cx, barX + 16));
+  const ny = Math.max(GROUND - barH, Math.min(cy, GROUND));
+  if (Math.hypot(cx - nx, cy - ny) < SIZE / 2) {
+    state = "over";
+    showPopup("popBall", "ゲームオーバー");
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "#999";
+  ctx.beginPath();
+  ctx.roundRect(0, GROUND, canvas.width, 4, 2);
+  ctx.fill();
+  ctx.fillStyle = "#f28ab2";
+  ctx.beginPath();
+  ctx.arc(60 + SIZE / 2, y + SIZE / 2, SIZE / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#5a7d5a";
+  ctx.beginPath();
+  ctx.roundRect(barX, GROUND - barH, 16, barH, 8);
+  ctx.fill();
+  ctx.fillStyle = "#333";
+  ctx.font = "20px sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("スコア " + score, 12, 28);
+  ctx.fillText("最高 " + best, 12, 54);
+  ctx.textAlign = "right";
+  ctx.fillText("速度 " + (speed / START).toFixed(1) + "倍", canvas.width - 12, 28);
+  ctx.textAlign = "center";
+  if (state === "ready") ctx.fillText("タップでスタート", 240, 100);
+}
+
+function loop(now) {
+  const step = Math.min((now - last) / 16.7, 3);  // 端末の速さの差をなくす
+  last = now;
+  update(step / 2);                       // 2回に分けて、すり抜けを防ぐ
+  update(step / 2);
+  draw();
+  loopId = requestAnimationFrame(loop);
+}
+
+document.getElementById("openJump").onclick = () => {
+  home.classList.add("hidden");
+  jump.classList.remove("hidden");
+  document.body.classList.add("playing");
+  reset();
+  last = performance.now();
+  loopId = requestAnimationFrame(loop);
+};
+
+document.getElementById("back").onclick = () => {
+  cancelAnimationFrame(loopId);
+  jump.classList.add("hidden");
+  document.body.classList.remove("playing");
+  home.classList.remove("hidden");
+};
+
+// 画面のどこをタップしてもジャンプ（ボタンとポップアップの上は除く）
+document.addEventListener("pointerdown", e => {
+  if (jump.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  tap();
+});
+document.getElementById("againBall").onclick = () => { reset(); state = "play"; };
+document.querySelectorAll(".ballLv").forEach(b => b.onclick = () => {
+  ballLv = +b.dataset.lv;
+  document.querySelectorAll(".ballLv").forEach(x => x.classList.toggle("on", x === b));
+  loadBest();
+  reset();
+});
+
+// ───── ここから2048 ─────
+const g2048 = document.getElementById("g2048");
+const board = document.getElementById("board");
+const COLORS = ["#eeeaf3", "#ffffff", "#ffe866", "#ffa8c5", "#8fd3ff", "#b5e86b", "#ffb46b", "#c9a7ff", "#6fe3c8", "#ff8f8f", "#9db4ff", "#ffcc33"];
+let cells, points, history, won, timer;
+let N = 4, best2048 = 0;
+const saved = {};                        // 大きさごとの続きを覚えておく
+const bestKey = () => N === 4 ? "best2048" : "best2048_" + N;
+function loadBest2048() {
+  best2048 = 0;
+  try { best2048 = Number(localStorage.getItem(bestKey())) || 0; } catch (e) {}
+}
+loadBest2048();
+
+function addTile() {
+  const empty = [];
+  cells.forEach((v, i) => { if (!v) empty.push(i); });
+  if (empty.length) cells[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+}
+
+function newGame() {
+  cells = Array(N * N).fill(0);
+  points = 0;
+  history = [];
+  won = false;
+  addTile(); addTile();
+  show();
+}
+
+// 1列を左に寄せて、同じ数字を合体させる
+function slide(line) {
+  const nums = line.filter(v => v);
+  const result = [];
+  let gain = 0;
+  for (let i = 0; i < nums.length; i++) {
+    if (nums[i] === nums[i + 1]) { result.push(nums[i] * 2); gain += nums[i] * 2; i++; }
+    else result.push(nums[i]);
+  }
+  while (result.length < N) result.push(0);
+  return { result, gain };
+}
+
+// 方向ごとの「寄せる順番」でマス番号を作る
+function lineIndexes(dir, n) {
+  return Array.from({ length: N }, (_, k) => {
+    if (dir === "left") return n * N + k;
+    if (dir === "right") return n * N + N - 1 - k;
+    if (dir === "up") return k * N + n;
+    return (N - 1 - k) * N + n;
+  });
+}
+
+function move(dir) {
+  if (timer) show();                      // 前の動きの途中なら、すぐ終わらせる
+  const before = cells.slice();
+  let gain = 0;
+  const moves = [], merged = [];
+  for (let n = 0; n < N; n++) {
+    const idx = lineIndexes(dir, n);
+    const out = slide(idx.map(i => before[i]));
+    idx.forEach((i, k) => cells[i] = out.result[k]);
+    gain += out.gain;
+
+    // どのマスがどこへ動くかを記録する
+    let to = 0, waiting = 0;
+    idx.forEach(i => {
+      const v = before[i];
+      if (!v) return;
+      if (waiting === v) { moves.push({ from: i, to: idx[to] }); merged.push(idx[to]); to++; waiting = 0; }
+      else {
+        if (waiting) to++;
+        moves.push({ from: i, to: idx[to] });
+        waiting = v;
+      }
+    });
+  }
+  if (cells.every((v, i) => v === before[i])) return;   // 動かなければ何もしない
+  history.push({ cells: before, points });
+  points += gain;
+  const added = cells.slice();
+  addTile();
+  const fresh = cells.findIndex((v, i) => v !== added[i]);
+  animate(moves, merged, fresh);
+}
+
+function animate(moves, merged, fresh) {
+  const tiles = [...board.children];
+  moves.forEach(({ from, to }) => {
+    if (from === to) return;
+    const a = tiles[from], b = tiles[to];
+    const ghost = a.cloneNode(true);
+    ghost.classList.add("moving");
+    Object.assign(ghost.style, { left: a.offsetLeft + "px", top: a.offsetTop + "px", width: a.offsetWidth + "px", height: a.offsetHeight + "px" });
+    board.appendChild(ghost);
+    a.textContent = "";
+    a.style.background = COLORS[0];
+    ghost.getBoundingClientRect();        // 開始位置を確定させてから動かす
+    ghost.style.transform = `translate(${b.offsetLeft - a.offsetLeft}px, ${b.offsetTop - a.offsetTop}px)`;
+  });
+  timer = setTimeout(() => {
+    show();
+    // 合体したマスはぽんっと大きく、新しいマスはふわっと出す
+    merged.forEach(i => board.children[i].animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 150));
+    board.children[fresh].animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 150);
+  }, 120);
+}
+
+function canMove() {
+  return cells.some((v, i) => !v || (i % N < N - 1 && v === cells[i + 1]) || (i < N * (N - 1) && v === cells[i + N]));
+}
+
+function show() {
+  clearTimeout(timer);
+  timer = null;
+  if (points > best2048) {
+    best2048 = points;
+    try { localStorage.setItem(bestKey(), best2048); } catch (e) {}
+    submitBest("g2048_" + N, best2048);
+  }
+  board.innerHTML = "";
+  board.style.gridTemplateColumns = `repeat(${N}, minmax(0, 1fr))`;
+  cells.forEach(v => {
+    const t = document.createElement("div");
+    t.className = "tile";
+    if (N === 5) t.style.fontSize = "19px";
+    t.textContent = v || "";
+    t.style.background = v ? COLORS[Math.min(Math.log2(v), 11)] : COLORS[0];
+    t.style.color = "#3d3350";
+    board.appendChild(t);
+  });
+  document.getElementById("info").textContent = "スコア " + points + "　最高 " + best2048;
+  if (cells.includes(2048)) won = true;
+  document.getElementById("msg").textContent =
+    won ? "2048達成！！おめでとう🎉" : "スワイプで動かして、同じ数字を合体！";
+  if (canMove()) hidePopup("pop2048");
+  else showPopup("pop2048", "ゲームオーバー");
+}
+
+let startX = null, startY = null;
+board.addEventListener("pointerdown", e => {
+  startX = e.clientX; startY = e.clientY;
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener("pointerup", e => {
+  if (startX === null) return;
+  const dx = e.clientX - startX, dy = e.clientY - startY;
+  startX = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+  if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
+  else move(dy > 0 ? "down" : "up");
+});
+document.addEventListener("keydown", e => {
+  const dirs = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+  if (g2048.classList.contains("hidden") || !dirs[e.key]) return;
+  e.preventDefault();
+  move(dirs[e.key]);
+});
+
+document.getElementById("open2048").onclick = () => {
+  home.classList.add("hidden");
+  g2048.classList.remove("hidden");
+  if (!cells) newGame();   // 途中で戻っても続きから
+};
+document.getElementById("back2048").onclick = () => {
+  g2048.classList.add("hidden");
+  home.classList.remove("hidden");
+};
+document.getElementById("new2048").onclick = newGame;
+document.getElementById("popNew").onclick = newGame;
+document.getElementById("popUndo").onclick = () => document.getElementById("undo").click();
+document.querySelectorAll(".size").forEach(b => b.onclick = () => {
+  if (+b.dataset.size === N) return;
+  if (timer) show();
+  saved[N] = { cells, points, history, won };
+  N = +b.dataset.size;
+  document.querySelectorAll(".size").forEach(x => x.classList.toggle("on", x === b));
+  loadBest2048();
+  if (saved[N]) { ({ cells, points, history, won } = saved[N]); show(); }
+  else newGame();
+});
+document.getElementById("undo").onclick = () => {
+  const last = history.pop();
+  if (!last) return;
+  cells = last.cells;
+  points = last.points;
+  won = cells.includes(2048);
+  show();
+};
+
+// ───── ここからマインスイーパー ─────
+const mine = document.getElementById("mine");
+const field = document.getElementById("field");
+const LEVELS = [ { size: 8, bombs: 12 }, { size: 10, bombs: 20 }, { size: 12, bombs: 32 } ];
+const NUMCOLORS = ["", "#2f7fd8", "#2e9e5b", "#e0527a", "#7a4fd0", "#d9730d", "#14918a", "#3d3350", "#777"];
+let level = 0, grid = null, over, flagMode = false;
+
+function around(i) {
+  const n = LEVELS[level].size, x = i % n, y = Math.floor(i / n), list = [];
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      if ((dx || dy) && x + dx >= 0 && x + dx < n && y + dy >= 0 && y + dy < n) list.push((y + dy) * n + x + dx);
+  return list;
+}
+
+function newField(lv) {
+  level = lv;
+  const n = LEVELS[lv].size;
+  grid = Array.from({ length: n * n }, () => ({ bomb: false, open: false, flag: false }));
+  over = false;
+  hidePopup("popMine");
+  field.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+  field.innerHTML = "";
+  field.style.gap = n > 9 ? "2px" : "4px";
+  grid.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.className = "cell";
+    b.style.fontSize = n > 9 ? "13px" : "18px";
+    b.style.borderRadius = n > 9 ? "5px" : "8px";
+    b.onclick = () => press(i);
+    b.oncontextmenu = e => { e.preventDefault(); toggleFlag(i); };   // パソコンは右クリックで旗
+    field.appendChild(b);
+  });
+  document.querySelectorAll(".level").forEach(b => b.classList.toggle("on", +b.dataset.level === lv));
+  render();
+}
+
+// 爆弾は最初のタップのあとに置く（1手目とその周りは必ず安全）
+function placeBombs(first) {
+  const safe = [first, ...around(first)];
+  let left = LEVELS[level].bombs;
+  while (left) {
+    const i = Math.floor(Math.random() * grid.length);
+    if (!grid[i].bomb && !safe.includes(i)) { grid[i].bomb = true; left--; }
+  }
+}
+
+const count = i => around(i).filter(j => grid[j].bomb).length;
+
+// 近いマスから順番に開く。戻り値は [マス番号, 何番目の波か]
+function open(start) {
+  const opened = [], queue = [[start, 0]];
+  while (queue.length) {
+    const [i, depth] = queue.shift();
+    const c = grid[i];
+    if (c.open || c.flag) continue;
+    c.open = true;
+    opened.push([i, depth]);
+    if (!c.bomb && count(i) === 0) around(i).forEach(j => queue.push([j, depth + 1]));   // 0なら周りも
+  }
+  return opened;
+}
+
+// かけらを飛ばす（終わったら消える）
+function burst(el, colors, amount, power) {
+  const box = el.getBoundingClientRect();
+  for (let k = 0; k < amount; k++) {
+    const bit = document.createElement("span");
+    bit.className = "bit";
+    bit.style.left = box.left + box.width / 2 + "px";
+    bit.style.top = box.top + box.height / 2 + "px";
+    bit.style.background = colors[k % colors.length];
+    document.body.appendChild(bit);
+    const dx = (Math.random() - 0.5) * power;
+    bit.animate([
+      { transform: "translate(0, 0) rotate(0deg)", opacity: 1 },
+      { transform: `translate(${dx / 2}px, ${-power / 3 * Math.random()}px) rotate(180deg)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(${dx}px, ${power / 2}px) rotate(360deg)`, opacity: 0 }
+    ], { duration: 500 + Math.random() * 300, easing: "ease-in", fill: "forwards" }).onfinish = () => bit.remove();
+  }
+}
+
+function openEffect(opened) {
+  opened.forEach(([i, depth], k) => {
+    const el = field.children[i];
+    const delay = depth * 45;
+    el.animate([
+      { background: "#c9a7ff", color: "transparent", transform: "scale(1)" },
+      { transform: "scale(0.75)", offset: 0.5 },
+      { transform: "scale(1)" }
+    ], { duration: 220, delay, fill: "backwards" });
+    if (k < 30) setTimeout(() => { if (el.isConnected) burst(el, ["#c9a7ff", "#b993f7"], 3, 60); }, delay);
+  });
+}
+
+function loseEffect(hit) {
+  field.animate([0, -8, 8, -6, 6, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), 400);
+  burst(field.children[hit], ["#ff8f8f", "#ffcc33", "#ffb46b"], 24, 180);
+  let order = 1;
+  grid.forEach((c, i) => {
+    if (!c.bomb || i === hit) return;
+    const el = field.children[i], delay = 250 + order++ * 90;    // 1個ずつドカン
+    el.animate([{ background: "#c9a7ff", color: "transparent", transform: "scale(1)" }, { transform: "scale(1.4)", offset: 0.6 }, { transform: "scale(1)" }],
+      { duration: 250, delay, fill: "backwards" });
+    setTimeout(() => { if (el.isConnected) burst(el, ["#ff8f8f", "#ffcc33"], 8, 90); }, delay);
+  });
+}
+
+function winEffect() {
+  const colors = ["#ffe866", "#ffa8c5", "#8fd3ff", "#b5e86b", "#ffb46b", "#c9a7ff"];
+  [...field.children].forEach((el, i) => {
+    if (i % 4 === 0) setTimeout(() => { if (el.isConnected) burst(el, colors, 6, 160); }, i * 8);
+  });
+}
+
+function toggleFlag(i) {
+  if (over || grid[i].open) return;
+  grid[i].flag = !grid[i].flag;
+  render();
+  if (grid[i].flag)                       // 旗が上からストンと刺さる
+    field.children[i].animate([{ transform: "translateY(-18px) scale(1.5)" }, { transform: "translateY(3px) scale(0.9)", offset: 0.7 }, { transform: "none" }], 250);
+}
+
+function press(i) {
+  if (over) return;
+  if (flagMode) return toggleFlag(i);
+  if (grid[i].flag || grid[i].open) return;
+  if (!grid.some(c => c.open)) placeBombs(i);
+  const opened = open(i);
+  if (grid[i].bomb) over = "lose";
+  else if (grid.every(c => c.bomb || c.open)) over = "win";
+  render();
+  if (over === "lose") {
+    showPopup("popMine", "ゲームオーバー", 600 + LEVELS[level].bombs * 90);  // 爆発を見てから出す
+    return loseEffect(i);
+  }
+  openEffect(opened);
+  if (over === "win") { winEffect(); showPopup("popMine", "クリア！🎉", 800); }
+}
+
+function render() {
+  grid.forEach((c, i) => {
+    const b = field.children[i];
+    const showBomb = c.bomb && over;
+    const num = c.open && !c.bomb ? count(i) : 0;
+    const n = LEVELS[level].size;
+    b.className = "cell" + ((i % n + Math.floor(i / n)) % 2 ? " alt" : "") + (c.open || showBomb ? " open" : "") + (c.open && c.bomb ? " boom" : "");
+    b.textContent = showBomb ? "💣" : c.flag ? "🚩" : num || "";
+    b.style.color = NUMCOLORS[num] || "";
+  });
+  const left = LEVELS[level].bombs - grid.filter(c => c.flag).length;
+  document.getElementById("mineMsg").textContent =
+    over === "win" ? "クリア！！すごい🎉" : over === "lose" ? "ドカーン！" : "のこり爆弾 " + left;
+}
+
+document.getElementById("againMine").onclick = () => newField(level);
+document.querySelectorAll(".level").forEach(b => b.onclick = () => newField(+b.dataset.level));
+document.getElementById("flag").onclick = e => {
+  flagMode = !flagMode;
+  e.target.textContent = "🚩 はたモード：" + (flagMode ? "ON" : "OFF");
+  e.target.classList.toggle("on", flagMode);
+};
+document.getElementById("openMine").onclick = () => {
+  home.classList.add("hidden");
+  mine.classList.remove("hidden");
+  if (!grid) newField(0);
+};
+document.getElementById("backMine").onclick = () => {
+  mine.classList.add("hidden");
+  home.classList.remove("hidden");
+};
+
+// ───── ここからソリティア ─────
+const sol = document.getElementById("sol");
+const table = document.getElementById("table");
+const SUITS = ["♠", "♥", "♣", "♦"];      // 奇数番目が赤
+const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+let score_ = 0, moves_ = 0, seconds = 0, finished = false;
+const timeText = () => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+function showStatus() {
+  document.getElementById("solScore").textContent = score_;
+  document.getElementById("solMoves").textContent = moves_;
+  document.getElementById("solTime").textContent = timeText();
+}
+// 時間は最初の1手からクリアまで。一覧にもどっている間は止まる
+setInterval(() => {
+  if (solHistory && (moves_ || seconds) && !finished && !sol.classList.contains("hidden")) { seconds++; showStatus(); }
+}, 1000);
+let piles = null, faceUp, solHistory, selected = null, drawCount = 1, cardEls;
+const suitOf = c => Math.floor(c / 13);
+const rankOf = c => c % 13;
+const isRed = c => suitOf(c) % 2 === 1;
+const topOf = a => a[a.length - 1];
+
+function deal() {
+  stopCollect();                           // 回収の途中で配り直したら止める
+  const deck = [...Array(52).keys()];
+  for (let i = 51; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  piles = { stock: [], waste: [], f0: [], f1: [], f2: [], f3: [], t0: [], t1: [], t2: [], t3: [], t4: [], t5: [], t6: [] };
+  faceUp = Array(52).fill(false);
+  for (let col = 0; col < 7; col++) {
+    for (let k = 0; k <= col; k++) piles["t" + col].push(deck.pop());
+    faceUp[topOf(piles["t" + col])] = true;
+  }
+  piles.stock = deck;
+  solHistory = [];
+  score_ = moves_ = seconds = 0;
+  finished = false;
+  showStatus();
+  selected = null;
+  hidePopup("popSol");
+  table.innerHTML = "";
+  cardEls = [...Array(52).keys()].map(c => {
+    const el = document.createElement("div");
+    el.innerHTML = RANKS[rankOf(c)] + SUITS[suitOf(c)] + "<i>" + SUITS[suitOf(c)] + "</i>";
+    el.onclick = e => { e.stopPropagation(); tapCard(c); };
+    return el;
+  });
+  // 空き場所の枠
+  ["stock", "f0", "f1", "f2", "f3", "t0", "t1", "t2", "t3", "t4", "t5", "t6"].forEach(name => {
+    const el = document.createElement("div");
+    el.className = "slot";
+    el.dataset.pile = name;
+    el.textContent = name === "stock" ? "↻" : name[0] === "f" ? "A" : "";
+    el.onclick = () => name === "stock" ? drawCards() : moveTo(name);
+    table.appendChild(el);
+  });
+  cardEls.forEach(el => table.appendChild(el));
+  renderSol();
+}
+
+function renderSol() {
+  const gap = 4;
+  const w = (table.clientWidth - gap * 6) / 7;
+  if (w <= 0) return;                      // 画面が隠れているときは描かない
+  const h = w * 1.4;
+  const colX = i => i * (w + gap);
+  const tableTop = h + 14;
+  let height = tableTop + h;
+
+  table.querySelectorAll(".slot").forEach(el => {
+    const name = el.dataset.pile;
+    const x = name === "stock" ? colX(0) : name[0] === "f" ? colX(3 + +name[1]) : colX(+name[1]);
+    Object.assign(el.style, { left: x + "px", top: (name[0] === "t" ? tableTop : 0) + "px", width: w + "px", height: h + "px" });
+  });
+
+  for (const [name, pile] of Object.entries(piles)) {
+    let y = tableTop;
+    pile.forEach((c, k) => {
+      let x = 0, top = 0;
+      if (name === "waste") {
+        const fan = drawCount === 3 ? Math.max(0, k - Math.max(0, pile.length - 3)) : 0;
+        x = colX(1) + fan * w * 0.35;
+      } else if (name[0] === "f") x = colX(3 + +name[1]);
+      else if (name[0] === "t") {
+        x = colX(+name[1]);
+        top = y;
+        y += faceUp[c] ? 22 : 9;
+        height = Math.max(height, top + h);
+      } else x = colX(0);
+      const el = cardEls[c];
+      const wasDown = el.classList.contains("down");
+      el.className = "pc" + (isRed(c) ? " red" : "") + (faceUp[c] ? "" : " down") + (selected && selected.cards.includes(c) ? " sel" : "");
+      Object.assign(el.style, { left: x + "px", top: top + "px", width: w + "px", height: h + "px", zIndex: k + 1 });
+      if (wasDown && faceUp[c]) el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 200);   // めくる動き
+    });
+  }
+  table.style.height = height + "px";
+}
+
+const pileOf = c => Object.keys(piles).find(name => piles[name].includes(c));
+const snapshot = () => JSON.stringify({ piles, faceUp, score_, moves_ });
+
+function canPlace(cards, name) {
+  const first = cards[0], top = topOf(piles[name]);
+  if (name[0] === "f") {
+    if (cards.length !== 1) return false;
+    return top === undefined ? rankOf(first) === 0 : suitOf(top) === suitOf(first) && rankOf(first) === rankOf(top) + 1;
+  }
+  if (name[0] !== "t") return false;
+  if (top === undefined) return rankOf(first) === 12;                              // 空の列にはKだけ
+  return faceUp[top] && isRed(top) !== isRed(first) && rankOf(first) === rankOf(top) - 1;
+}
+
+function moveTo(name) {
+  if (!selected || selected.from === name || !canPlace(selected.cards, name)) {
+    selected = null;
+    return renderSol();
+  }
+  solHistory.push(snapshot());
+  const from = piles[selected.from];
+  from.splice(from.length - selected.cards.length);
+  piles[name].push(...selected.cards);
+  // 得点：右上に積むと+10、山札から場へ+5、右上から戻すと-15、めくると+5
+  if (name[0] === "f" && selected.from[0] !== "f") score_ += 10;
+  else if (selected.from === "waste") score_ += 5;
+  else if (selected.from[0] === "f" && name[0] === "t") score_ = Math.max(0, score_ - 15);
+  if (selected.from[0] === "t" && from.length && !faceUp[topOf(from)]) {
+    faceUp[topOf(from)] = true;              // 下のカードをめくる
+    score_ += 5;
+  }
+  moves_++;
+  showStatus();
+  selected = null;
+  renderSol();
+  checkFinish();
+}
+
+// 裏向きのカードが場からなくなったら、残りを全部自動で回収する
+let collecting = null;
+function checkFinish() {
+  const columns = ["t0", "t1", "t2", "t3", "t4", "t5", "t6"];
+  if (collecting || finished || !columns.every(n => piles[n].every(c => faceUp[c]))) return;
+  finished = true;                         // 時間はここでストップ
+  table.style.pointerEvents = "none";
+  collecting = setInterval(collectOne, 70);
+}
+
+function collectOne() {
+  // 右上に次に置けるカードを、場の一番下か山札から探して1枚送る
+  const sources = [...Object.keys(piles).filter(n => n[0] === "t" && piles[n].length).map(n => [n, topOf(piles[n])]),
+    ...[...piles.waste, ...piles.stock].map(c => [piles.waste.includes(c) ? "waste" : "stock", c])];
+  for (const [from, c] of sources) {
+    const to = ["f0", "f1", "f2", "f3"].find(f => canPlace([c], f));
+    if (!to) continue;
+    piles[from].splice(piles[from].indexOf(c), 1);
+    piles[to].push(c);
+    faceUp[c] = true;
+    score_ += 10;
+    showStatus();
+    renderSol();
+    cardEls[c].style.zIndex = 60 + rankOf(c);   // 飛んでいる間は手前に
+    return;
+  }
+  stopCollect();                           // 全部送り終わった
+  showPopup("popSol", "クリア！🎉 " + timeText(), 300);
+  [...table.querySelectorAll('[data-pile^="f"]')].forEach(el => burst(el, ["#ffe866", "#ffa8c5", "#8fd3ff", "#b5e86b"], 20, 200));
+}
+
+function stopCollect() {
+  clearInterval(collecting);
+  collecting = null;
+  table.style.pointerEvents = "";
+}
+
+function drawCards() {
+  if (!piles.stock.length && !piles.waste.length) return;
+  solHistory.push(snapshot());
+  selected = null;
+  moves_++;
+  showStatus();
+  if (!piles.stock.length) {               // 山札がなくなったら戻す
+    piles.stock = piles.waste.reverse();
+    piles.waste = [];
+    piles.stock.forEach(c => faceUp[c] = false);
+  } else {
+    for (let k = 0; k < drawCount && piles.stock.length; k++) {
+      const c = piles.stock.pop();
+      faceUp[c] = true;
+      piles.waste.push(c);
+    }
+  }
+  renderSol();
+}
+
+// オート移動（ON/OFFは次に開いたときも覚えておく）
+let autoMove = false;
+try { autoMove = localStorage.getItem("solAuto") === "on"; } catch (e) {}
+const autoButton = document.getElementById("autoSol");
+function showAuto() {
+  autoButton.textContent = "⚡ オート移動：" + (autoMove ? "ON" : "OFF");
+  autoButton.classList.toggle("on", autoMove);
+}
+showAuto();
+autoButton.onclick = () => {
+  autoMove = !autoMove;
+  try { localStorage.setItem("solAuto", autoMove ? "on" : "off"); } catch (e) {}
+  showAuto();
+  selected = null;
+  renderSol();
+};
+
+// いちばん良さそうな行き先：右上 → カードがある列 → 空の列
+function bestPlace(cards, from) {
+  const columns = ["t0", "t1", "t2", "t3", "t4", "t5", "t6"];
+  const wholeColumn = from[0] === "t" && piles[from].length === cards.length;
+  return ["f0", "f1", "f2", "f3", ...columns.filter(n => piles[n].length), ...columns.filter(n => !piles[n].length)]
+    .find(n => n !== from && canPlace(cards, n)
+      && !(wholeColumn && n[0] === "t" && !piles[n].length)      // Kを空の列から空の列へ動かすのは意味がない
+      && !(from[0] === "f" && n[0] === "f"));
+}
+
+function tapCard(c) {
+  const name = pileOf(c), pile = piles[name];
+  if (name === "stock") return drawCards();
+  if (autoMove) {
+    if (!faceUp[c] || (name[0] !== "t" && c !== topOf(pile))) return;
+    const cards = pile.slice(pile.indexOf(c));
+    const to = bestPlace(cards, name);
+    if (to) { selected = { from: name, cards }; return moveTo(to); }
+    // 置ける場所がないときは、ぷるぷる震える
+    cards.forEach(x => cardEls[x].animate([0, -5, 5, -3, 3, 0].map(d => ({ transform: `translateX(${d}px)` })), 250));
+    return;
+  }
+  if (selected && selected.cards[0] === c) {          // 同じカードをもう1回 → 自動移動
+    const to = ["f0", "f1", "f2", "f3", "t0", "t1", "t2", "t3", "t4", "t5", "t6"]
+      .find(n => n !== selected.from && canPlace(selected.cards, n));
+    return moveTo(to || selected.from);
+  }
+  if (selected && selected.from !== name && canPlace(selected.cards, name)) return moveTo(name);
+  if (!faceUp[c] || (name[0] !== "t" && c !== topOf(pile))) { selected = null; return renderSol(); }
+  selected = { from: name, cards: pile.slice(pile.indexOf(c)) };
+  renderSol();
+}
+
+document.getElementById("undoSol").onclick = () => {
+  if (finished) return;                    // クリアが決まったあとは戻せない
+  const prev = solHistory.pop();
+  if (!prev) return;
+  ({ piles, faceUp, score_, moves_ } = JSON.parse(prev));
+  finished = false;
+  showStatus();
+  selected = null;
+  hidePopup("popSol");
+  renderSol();
+};
+document.getElementById("newSol").onclick = deal;
+document.getElementById("againSol").onclick = deal;
+document.querySelectorAll(".draw").forEach(b => b.onclick = () => {
+  if (+b.dataset.draw === drawCount) return;
+  drawCount = +b.dataset.draw;
+  document.querySelectorAll(".draw").forEach(x => x.classList.toggle("on", x === b));
+  deal();                                  // 難易度を変えたら配り直し
+});
+document.getElementById("openSol").onclick = () => {
+  home.classList.add("hidden");
+  sol.classList.remove("hidden");
+  if (!piles) deal(); else renderSol();
+};
+document.getElementById("backSol").onclick = () => {
+  sol.classList.add("hidden");
+  home.classList.remove("hidden");
+};
+window.addEventListener("resize", () => { if (piles) renderSol(); });
+
+// ───── ここからオンライン（ランキング・引き継ぎ） ─────
+// Supabaseの「Project URL」と「anon / publishable key」をここに貼る（空のあいだはオフラインで遊べる）
+const SUPABASE_URL = "https://huvlnmzmpokkysusmibl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MQIJ4oql2CTkvpnHcht7qg_kg7gdwB3";
+const online = !!(SUPABASE_URL && SUPABASE_KEY);
+
+// ゲーム名 → このブラウザに保存している最高スコアの名前
+const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5" };
+
+// 通信：関数を呼ぶだけ
+async function api(fn, args, keepalive) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+    keepalive: !!keepalive
+  });
+  if (!res.ok) throw new Error(res.status);
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// 自動で発行するID（0/O・1/Iのような紛らわしい文字は使わない）
+const ID_PATTERN = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
+function makeId() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  const id = [...bytes].map(b => chars[b % chars.length]).join("");
+  return id.slice(0, 4) + "-" + id.slice(4);
+}
+let playerId = null, playerName = "";
+try { playerId = localStorage.getItem("mgPlayerId"); } catch (e) {}
+if (!ID_PATTERN.test(playerId || "")) {
+  playerId = makeId();
+  try { localStorage.setItem("mgPlayerId", playerId); } catch (e) {}
+}
+
+// スコアを送る（連続で更新されるので、1.5秒まとめてから送る）
+const pending = {};
+let sendTimer = null;
+function submitBest(game, score) {
+  if (!online) return;
+  pending[game] = score;
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(() => flush(), 1500);
+}
+function flush(keep) {
+  return Promise.all(Object.keys(pending).map(game => {
+    const score = pending[game];
+    delete pending[game];
+    return api("mg_submit_score", { p_id: playerId, p_game: game, p_score: score }, keep)
+      .catch(() => { pending[game] = Math.max(pending[game] || 0, score); });   // 失敗したら次回また送る
+  }));
+}
+addEventListener("pagehide", () => flush(true));
+
+// このブラウザの最高スコアをサーバーの記録に合わせる
+function setLocalBests(scores) {
+  for (const [game, key] of Object.entries(GAME_KEYS)) {
+    try {
+      const v = Number(scores[game]) || 0;
+      if (v) localStorage.setItem(key, v); else localStorage.removeItem(key);
+    } catch (e) {}
+  }
+  loadBest();
+  loadBest2048();
+}
+
+// 起動したら、サーバーの記録と高いほうにそろえる
+async function syncFromServer() {
+  if (!online) return;
+  try {
+    const data = await api("mg_get_my_data", { p_id: playerId });
+    playerName = data.name || "";
+    for (const [game, key] of Object.entries(GAME_KEYS)) {
+      const server = Number(data.scores[game]) || 0;
+      let local = 0;
+      try { local = Number(localStorage.getItem(key)) || 0; } catch (e) {}
+      if (server > local) { try { localStorage.setItem(key, server); } catch (e) {} }
+      else if (local > server) submitBest(game, local);
+    }
+    loadBest();
+    loadBest2048();
+  } catch (e) {}
+}
+
+// ── ランキング画面 ──
+const rankScreen = document.getElementById("rank");
+const meScreen = document.getElementById("me");
+let rankGame = "ball_1", rankToken = 0;
+
+async function loadRanking() {
+  const box = document.getElementById("rankList");
+  const token = ++rankToken;                       // 切り替えが速いとき、古い結果を捨てる
+  if (!online) { box.textContent = "サーバーがまだつながってないよ（コードの上のほうでURLとキーを入れてね）"; return; }
+  box.textContent = "読み込み中…";
+  try {
+    await flush();
+    const rows = await api("mg_get_ranking", { p_game: rankGame, p_id: playerId, p_limit: 10 });
+    if (token !== rankToken) return;
+    box.textContent = "";
+    if (!rows.length) { box.textContent = "まだ記録がないよ。一番乗りしよう！"; return; }
+    rows.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "rankRow" + (r.is_me ? " me" : "");
+      const no = document.createElement("span"), nm = document.createElement("span"), sc = document.createElement("span");
+      no.className = "no"; nm.className = "nm"; sc.className = "sc";
+      no.textContent = r.place <= 3 ? ["🥇", "🥈", "🥉"][r.place - 1] : r.place;
+      nm.textContent = r.player_name;                // 名前は文字として表示（HTMLとして解釈しない）
+      sc.textContent = Number(r.best).toLocaleString();
+      row.append(no, nm, sc);
+      box.appendChild(row);
+    });
+  } catch (e) {
+    if (token === rankToken) box.textContent = "読み込めなかったよ。あとでもう一回ためしてね";
+  }
+}
+document.querySelectorAll(".rk").forEach(b => b.onclick = () => {
+  rankGame = b.dataset.game;
+  document.querySelectorAll(".rk").forEach(x => x.classList.toggle("on", x === b));
+  loadRanking();
+});
+document.getElementById("openRank").onclick = () => {
+  home.classList.add("hidden");
+  rankScreen.classList.remove("hidden");
+  loadRanking();
+};
+document.getElementById("backRank").onclick = () => {
+  rankScreen.classList.add("hidden");
+  home.classList.remove("hidden");
+};
+
+// ── プレイヤー画面 ──
+const say = text => { document.getElementById("meMsg").textContent = text; };
+document.getElementById("openMe").onclick = () => {
+  home.classList.add("hidden");
+  meScreen.classList.remove("hidden");
+  document.getElementById("myId").textContent = playerId;
+  document.getElementById("nameInput").value = playerName;
+  say(online ? "" : "サーバーがまだつながってないよ（記録はこの端末だけに保存されるよ）");
+};
+document.getElementById("backMe").onclick = () => {
+  meScreen.classList.add("hidden");
+  home.classList.remove("hidden");
+};
+document.getElementById("saveName").onclick = async () => {
+  const name = document.getElementById("nameInput").value.trim().slice(0, 12);
+  if (!online) return say("サーバーがつながってないから保存できないよ");
+  try {
+    await api("mg_set_name", { p_id: playerId, p_name: name });
+    playerName = name;
+    say("なまえを保存したよ！");
+  } catch (e) { say("保存できなかったよ。あとでもう一回ためしてね"); }
+};
+document.getElementById("copyId").onclick = async () => {
+  try { await navigator.clipboard.writeText(playerId); say("コピーしたよ！"); }
+  catch (e) { say("コピーできなかったよ。IDを長押しして、手でコピーしてね"); }
+};
+document.getElementById("restoreBtn").onclick = async () => {
+  const code = document.getElementById("restoreInput").value.trim().toUpperCase();
+  if (!ID_PATTERN.test(code)) return say("IDの形がちがうよ（例：K7QM-2X9P）");
+  if (!online) return say("サーバーがつながってないから引き継げないよ");
+  if (code === playerId) return say("それは今のIDだよ！");
+  try {
+    const data = await api("mg_get_my_data", { p_id: code });
+    if (data.name === null) return say("そのIDは見つからなかったよ");
+    playerId = code;
+    try { localStorage.setItem("mgPlayerId", code); } catch (e) {}
+    playerName = data.name;
+    setLocalBests(data.scores);                   // この端末の記録を、引き継いだ記録に入れ替える
+    document.getElementById("myId").textContent = playerId;
+    document.getElementById("nameInput").value = playerName;
+    document.getElementById("restoreInput").value = "";
+    say("引き継いだよ！");
+  } catch (e) { say("引き継げなかったよ。あとでもう一回ためしてね"); }
+};
+
+syncFromServer();
+</script>
+</body>
+</html>
