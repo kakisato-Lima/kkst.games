@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>ミニゲームひろば</title>
@@ -78,7 +78,7 @@
   #hkLevels { margin: 12px 0; }
   #hkLevels.hidden { display: none; }
   #hkBar { display: flex; justify-content: center; gap: 8px; }
-  #hkCanvas { display: block; margin: 0 auto; max-width: none; }
+  #hkCanvas, #clCanvas { display: block; margin: 0 auto; max-width: none; }
 </style>
 </head>
 <body>
@@ -97,6 +97,11 @@
     <button class="card" id="open2048"><span class="icon2048">2048</span>2048</button>
     <button class="card" id="openMine"><span class="icon">💣</span>マインスイーパー</button>
     <button class="card" id="openSol"><span class="icon">🃏</span>ソリティア</button>
+    <button class="card" id="openCl"><svg class="ballicon" viewBox="0 0 100 70" aria-hidden="true">
+        <rect x="6" y="4" width="14" height="62" rx="4" fill="#b9aecb"/><rect x="80" y="4" width="14" height="62" rx="4" fill="#b9aecb"/>
+        <path d="M27 54 Q50 16 73 24" fill="none" stroke="#bbb" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+        <circle cx="73" cy="24" r="9" fill="#f28ab2"/><path d="M20 40 l9 -5 v10z" fill="#e0527a"/>
+      </svg>かべジャンプ</button>
     <button class="card" id="openHk"><span class="icon">🏒</span>エアホッケー</button>
     <button class="card" disabled><span class="icon">❓</span>じゅんびちゅう</button>
   </div>
@@ -175,6 +180,9 @@
     <button class="back rk" data-game="ball_0">ボール飛び やさしい</button>
     <button class="back rk on" data-game="ball_1">ボール飛び ふつう</button>
     <button class="back rk" data-game="ball_2">ボール飛び むずかしい</button>
+    <button class="back rk" data-game="climb_0">かべジャンプ やさしい</button>
+    <button class="back rk" data-game="climb_1">かべジャンプ ふつう</button>
+    <button class="back rk" data-game="climb_2">かべジャンプ むずかしい</button>
     <button class="back rk" data-game="g2048_4">2048 4×4</button>
     <button class="back rk" data-game="g2048_5">2048 5×5</button>
   </div>
@@ -201,6 +209,20 @@
     <p><button class="back" id="restoreBtn">このIDで引き継ぐ</button></p>
   </div>
   <p id="meMsg"></p>
+</div>
+
+<div id="climb" class="screen hidden">
+  <button class="back" id="backClimb">← もどる</button><br>
+  <div>
+    <button class="back clLv" data-lv="0">やさしい</button>
+    <button class="back clLv on" data-lv="1">ふつう</button>
+    <button class="back clLv" data-lv="2">むずかしい</button>
+  </div>
+  <div class="stage">
+    <canvas id="clCanvas" width="360" height="600"></canvas>
+    <div class="popup hidden" id="popCl"><b></b><button id="againCl">もう一度</button></div>
+  </div>
+  <p>タップで反対のかべへジャンプ！<br>空中でもう一回タップすると、はね返るよ（3回まで）</p>
 </div>
 
 <div id="hk" class="screen hidden">
@@ -1071,7 +1093,7 @@ const SUPABASE_KEY = "sb_publishable_MQIJ4oql2CTkvpnHcht7qg_kg7gdwB3";
 const online = !!(SUPABASE_URL && SUPABASE_KEY);
 
 // ゲーム名 → このブラウザに保存している最高スコアの名前
-const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5" };
+const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5", climb_0: "climbBest0", climb_1: "climbBest1", climb_2: "climbBest2" };
 
 // 通信：関数を呼ぶだけ
 async function api(fn, args, keepalive) {
@@ -1130,6 +1152,7 @@ function setLocalBests(scores) {
   }
   loadBest();
   loadBest2048();
+  loadClBest();
 }
 
 // 起動したら、サーバーの記録と高いほうにそろえる
@@ -1149,6 +1172,7 @@ async function syncFromServer() {
     }
     loadBest();
     loadBest2048();
+    loadClBest();
   } catch (e) {}
 }
 
@@ -1671,13 +1695,218 @@ document.getElementById("hkPause").onclick = e => {
   else hkPopupHide();
 };
 
+
+// ───── ここからかべジャンプ ─────
+const climb = document.getElementById("climb");
+const clCanvas = document.getElementById("clCanvas");
+const clCtx = clCanvas.getContext("2d");
+const CL_W = 360, CL_H = 600, CL_WALL = 26, CL_R = 13;
+const CL_XL = CL_WALL + CL_R, CL_XR = CL_W - CL_WALL - CL_R;   // ボールがくっつく位置
+const CL_T = 0.4, CL_VY = 480, CL_G = 1200;                       // かべジャンプ：0.4秒で反対のかべへ、上に96px
+const CL_VX = (CL_XR - CL_XL) / CL_T;
+const CL_GAIN = CL_VY * CL_T - 0.5 * CL_G * CL_T * CL_T;          // 96
+const CL_AIR_VY = 340, CL_AIR_MAX = 3;                            // 空中ジャンプ：はね返って少し上へ、3回まで
+const CL_M = 24;                                                  // 24pxで1m
+const CL_REST = 4;                                                // 休憩所は4マスつづく
+// water=水の上がる速さ、cap=速くなる上限（倍）、prob=トゲが出る確率、amp=トゲの動く幅、period=動く周期（秒）、restEvery=休憩所が出る間隔
+const CL_LV = [
+  { name: "やさしい", key: "climbBest0", water: 34, cap: 2.0, prob: 0.30, probMax: 0.55, amp: 50, period: 2.8, restEvery: 10 },
+  { name: "ふつう", key: "climbBest1", water: 52, cap: 2.2, prob: 0.45, probMax: 0.72, amp: 56, period: 2.2, restEvery: 14 },
+  { name: "むずかしい", key: "climbBest2", water: 70, cap: 2.1, prob: 0.60, probMax: 0.88, amp: 60, period: 1.7, restEvery: 18 }
+];
+let clLv = 1, clState = "ready", clBest = 0, clScore = 0, clLoopId = 0, clLast = 0;
+let clAir = false, clSideNow = "L", clX = CL_XL, clY = 0, clVX = 0, clVY = 0, clCharges = CL_AIR_MAX, clBuf = 0, clMaxY = 0;
+let clWater = -260, clCam = -150, clTime = 0, clSlots = [], clScale = 1, clMsg = 0;
+
+// 高さを96pxごとの「マス」に区切って、休憩所とトゲを決める
+const clBand = y => Math.floor(y / CL_GAIN + 0.5);
+function clIsRest(b) { const C = CL_LV[clLv].restEvery; return b >= 0 && b % C >= C - CL_REST; }
+function clSlot(b) {
+  if (clSlots[b]) return clSlots[b];
+  const L = CL_LV[clLv], rest = clIsRest(b);
+  const spike = !rest && b >= 3 && Math.random() < Math.min(L.probMax, L.prob + b * 0.004);
+  return (clSlots[b] = { rest, spike, side: Math.random() < 0.5 ? "L" : "R", phase: Math.random() * Math.PI * 2 });
+}
+const clSpikeY = b => b * CL_GAIN + CL_LV[clLv].amp * Math.sin(clTime * Math.PI * 2 / CL_LV[clLv].period + clSlot(b).phase);
+// いまの高さで、くっついているかべのトゲに当たってる？
+function clHitSpike() {
+  const b0 = clBand(clY);
+  for (let b = b0 - 1; b <= b0 + 1; b++) {
+    if (b < 0) continue;
+    const s = clSlot(b);
+    if (s.spike && s.side === clSideNow && Math.abs(clSpikeY(b) - clY) < 20 + CL_R - 3) return true;
+  }
+  return false;
+}
+
+function loadClBest() { clBest = 0; try { clBest = Number(localStorage.getItem(CL_LV[clLv].key)) || 0; } catch (e) {} }
+function clReset() {
+  clSlots = []; clAir = false; clSideNow = "L"; clX = CL_XL; clY = 0; clVX = 0; clVY = 0; clCharges = CL_AIR_MAX; clBuf = 0; clMaxY = 0;
+  clWater = -260; clCam = -150; clScore = 0; clState = "ready"; clMsg = 0;
+  hidePopup("popCl");
+}
+function clJump() {                                    // かべからジャンプ（反対のかべへ）
+  clAir = true; clVX = clSideNow === "L" ? CL_VX : -CL_VX; clVY = CL_VY; clBuf = 0;
+}
+function clTap() {
+  if (clState === "over") return;
+  if (clState === "ready") clState = "play";
+  if (!clAir) clJump();
+  else if (clCharges > 0) { clCharges--; clVX = -clVX; clVY = Math.max(clVY, CL_AIR_VY); }   // 空中でもう一回：はね返る！
+  else clBuf = 0.15;                                   // 回数を使い切っていたら、着地したらすぐ跳ぶ
+}
+function clDie() {
+  clState = "over";
+  if (clScore > clBest) {
+    clBest = clScore;
+    try { localStorage.setItem(CL_LV[clLv].key, clBest); } catch (e) {}
+    submitBest("climb_" + clLv, clBest);
+  }
+  showPopup("popCl", "ゲームオーバー　" + clScore + "m");
+}
+
+function clStep(dt) {
+  const L = CL_LV[clLv];
+  if (clAir) {
+    clVY -= CL_G * dt;
+    clX += clVX * dt; clY += clVY * dt;
+    if ((clVX > 0 && clX >= CL_XR) || (clVX < 0 && clX <= CL_XL)) {    // かべについた
+      clSideNow = clVX > 0 ? "R" : "L"; clX = clSideNow === "R" ? CL_XR : CL_XL;
+      clAir = false; clVX = 0; clVY = 0; clCharges = CL_AIR_MAX;
+      if (clHitSpike()) return clDie();
+      if (clBuf > 0) clJump();
+    }
+  } else if (clHitSpike()) return clDie();
+  if (clY > clMaxY) { clMaxY = clY; clScore = Math.floor(clMaxY / CL_M); }
+  const b = clBand(clY);
+  if (clIsRest(b) && !clIsRest(b - 1) && b > 0) clMsg = 2.2;
+  // 水：休憩所では止まって、すこし下がる。それ以外は高くなるほど速く
+  if (clIsRest(b)) {
+    if (clY - clWater < 340) clWater = Math.max(clWater - 70 * dt, clY - 340);
+  } else {
+    clWater += L.water * Math.min(L.cap, 1 + clScore / 90) * dt;
+  }
+  if (clY - CL_R < clWater + 4) clDie();
+}
+function clUpdate(dt) {
+  if (clState !== "over") clTime += dt;
+  if (clState !== "play") return;
+  clBuf = Math.max(0, clBuf - dt);
+  clMsg = Math.max(0, clMsg - dt);
+  const n = Math.ceil(dt / (1 / 120));
+  for (let i = 0; i < n && clState === "play"; i++) clStep(dt / n);
+  const target = clY - CL_H * 0.42;
+  if (target > clCam) clCam += (target - clCam) * Math.min(1, dt * 7);
+}
+
+function clDraw() {
+  const c = clCtx, k = clScale * (window.devicePixelRatio || 1), W = CL_W, H = CL_H;
+  const sy = wy => H - (wy - clCam);                 // 世界の高さ → 画面の上下
+  c.setTransform(k, 0, 0, k, 0, 0);
+  const restNow = clIsRest(clBand(clY));
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, restNow ? "#e6f6d8" : "#e9f1ff"); g.addColorStop(1, restNow ? "#f6fbe9" : "#f6f0ff");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // かべ
+  c.fillStyle = "#b9aecb"; c.fillRect(0, 0, CL_WALL, H); c.fillRect(W - CL_WALL, 0, CL_WALL, H);
+  c.strokeStyle = "rgba(61,51,80,0.18)"; c.lineWidth = 2;
+  for (let wy = Math.floor(clCam / 40) * 40; wy < clCam + H + 40; wy += 40) {
+    const y = sy(wy); c.beginPath(); c.moveTo(0, y); c.lineTo(CL_WALL, y); c.moveTo(W - CL_WALL, y); c.lineTo(W, y); c.stroke();
+  }
+  if (clCam < 60) { c.fillStyle = "#c9bfd9"; c.fillRect(0, sy(-CL_R), W, H); }   // スタートの地面
+  // 休憩所・トゲ
+  const b0 = Math.max(0, clBand(clCam) - 1), b1 = clBand(clCam + H) + 1;
+  for (let b = b0; b <= b1; b++) {
+    const info = clSlot(b), y = sy(b * CL_GAIN);
+    if (info.rest) {
+      c.fillStyle = "#9bd84a"; c.fillRect(0, y - CL_GAIN / 2, CL_WALL, CL_GAIN); c.fillRect(W - CL_WALL, y - CL_GAIN / 2, CL_WALL, CL_GAIN);
+      if (!clIsRest(b - 1)) {
+        c.save(); c.textAlign = "center"; c.textBaseline = "middle"; c.font = "bold 18px sans-serif";
+        c.fillStyle = "rgba(255,255,255,0.85)"; c.beginPath(); c.roundRect(W / 2 - 62, y - 17, 124, 34, 17); c.fill();
+        c.fillStyle = "#5a8a2a"; c.fillText("☕ 休憩所", W / 2, y + 1); c.restore();
+      }
+    }
+    if (info.spike) {
+      const sy2 = sy(clSpikeY(b)), left = info.side === "L";
+      c.fillStyle = "#e0527a"; c.beginPath();
+      if (left) { c.moveTo(CL_WALL, sy2 - 20); c.lineTo(CL_WALL + 18, sy2); c.lineTo(CL_WALL, sy2 + 20); }
+      else { c.moveTo(W - CL_WALL, sy2 - 20); c.lineTo(W - CL_WALL - 18, sy2); c.lineTo(W - CL_WALL, sy2 + 20); }
+      c.fill();
+    }
+  }
+  // ボール
+  const px = clX, py = sy(clY);
+  c.fillStyle = "#f28ab2"; c.beginPath(); c.arc(px, py, CL_R, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.arc(px - 4, py - 4, 4, 0, Math.PI * 2); c.fill();
+  // 水
+  const wy = sy(clWater);
+  if (wy < H) {
+    c.fillStyle = "rgba(90,170,240,0.55)"; c.beginPath(); c.moveTo(0, H); c.lineTo(0, wy);
+    for (let x = 0; x <= W; x += 12) c.lineTo(x, wy + Math.sin(x / 22 + clTime * 3) * 4);
+    c.lineTo(W, H); c.closePath(); c.fill();
+  }
+  // 文字
+  c.fillStyle = "#3d3350"; c.font = "bold 20px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic";
+  c.fillText("高さ " + clScore + "m", CL_WALL + 10, 30);
+  c.font = "15px sans-serif"; c.fillText("最高 " + clBest + "m", CL_WALL + 10, 52);
+  c.fillStyle = "#f28ab2";                              // 空中ジャンプの残り（●）
+  for (let i = 0; i < CL_AIR_MAX; i++) { c.globalAlpha = i < clCharges ? 1 : 0.25; c.beginPath(); c.arc(CL_WALL + 16 + i * 20, 72, 7, 0, Math.PI * 2); c.fill(); }
+  c.globalAlpha = 1;
+  c.fillStyle = "#3d3350"; c.textAlign = "right"; c.fillText(CL_LV[clLv].name, W - CL_WALL - 10, 30);
+  c.textAlign = "center";
+  if (clState === "ready") { c.font = "bold 22px sans-serif"; c.fillText("タップでスタート！", W / 2, H * 0.3); c.font = "15px sans-serif"; c.fillText("空中でもう一回タップ → はね返る（3回まで）", W / 2, H * 0.3 + 30); }
+  else if (clMsg > 0) { c.font = "bold 16px sans-serif"; c.fillStyle = "#5a8a2a"; c.fillText("ひとやすみ。水がとまったよ", W / 2, 100); }
+}
+
+function clLoop(now) {
+  const dt = Math.min((now - clLast) / 1000, 0.05);
+  clLast = now;
+  clUpdate(dt);
+  clDraw();
+  clLoopId = requestAnimationFrame(clLoop);
+}
+function clFit() {
+  if (climb.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(240, window.innerHeight - clCanvas.getBoundingClientRect().top - 112);
+  clScale = Math.min(availW / CL_W, availH / CL_H);
+  const dpr = window.devicePixelRatio || 1;
+  clCanvas.style.width = CL_W * clScale + "px";
+  clCanvas.style.height = CL_H * clScale + "px";
+  clCanvas.parentElement.style.width = CL_W * clScale + "px";
+  clCanvas.width = Math.round(CL_W * clScale * dpr);
+  clCanvas.height = Math.round(CL_H * clScale * dpr);
+}
+window.addEventListener("resize", clFit);
+
+function clStop() { cancelAnimationFrame(clLoopId); }
+document.getElementById("openCl").onclick = () => {
+  home.classList.add("hidden");
+  climb.classList.remove("hidden");
+  document.body.classList.add("playing");
+  loadClBest(); clReset(); clFit();
+  clStop(); clLast = performance.now(); clLoopId = requestAnimationFrame(clLoop);
+};
+document.getElementById("backClimb").onclick = () => goHome();
+document.getElementById("againCl").onclick = () => clReset();
+document.querySelectorAll(".clLv").forEach(b => b.onclick = () => {
+  clLv = +b.dataset.lv;
+  document.querySelectorAll(".clLv").forEach(x => x.classList.toggle("on", x === b));
+  loadClBest(); clReset();
+});
+document.addEventListener("pointerdown", e => {
+  if (climb.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  clTap();
+});
+
 // ── タイトルを押したら、どの画面からでもホームへ ──
 function goHome() {
   cancelAnimationFrame(loopId);
+  clStop();
   cancelAnimationFrame(hkLoopId);
   hkState = "menu"; hkPaused = false;
   document.body.classList.remove("playing", "swipe");
-  [jump, g2048, mine, sol, rankScreen, meScreen, hk].forEach(el => el.classList.add("hidden"));
+  [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb].forEach(el => el.classList.add("hidden"));
   home.classList.remove("hidden");
   window.scrollTo(0, 0);
 }
@@ -1701,6 +1930,16 @@ fsBtn.onclick = e => {
 const fsSync = () => { fsBtn.textContent = fsOn() ? "✕" : "⛶"; fsBtn.title = fsOn() ? "全画面をやめる" : "全画面"; setTimeout(() => window.dispatchEvent(new Event("resize")), 100); };
 document.addEventListener("fullscreenchange", fsSync);
 document.addEventListener("webkitfullscreenchange", fsSync);
+
+// ── 拡大を止める（iPadのSafari対策） ──
+["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+let lastTouchEnd = 0;
+document.addEventListener("touchend", e => {
+  const now = Date.now();
+  // 同じ場所をすぐ2回さわった（ダブルタップ）ときだけ拡大を止める。ボタンやマスは普通に押せる
+  if (now - lastTouchEnd < 300 && !e.target.closest("button, a, input, header, [role=button], .cell, .pc, .slot, .popup, #board, canvas")) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
 
 syncFromServer();
 </script>
