@@ -3,24 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>ミニゲームひろば</title>
 <style>
   body { margin: 0; font-family: sans-serif; background: #f4f4f8; color: #333; text-align: center; }
-  header { background: #fff; padding: 14px; font-size: 20px; font-weight: bold; }
+  header { background: #fff; padding: 14px; font-size: 20px; font-weight: bold; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .screen { padding: 16px; }
   .hidden { display: none; }
   #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
   .card { background: #fff; border: none; border-radius: 16px; padding: 20px 8px; font-size: 16px; color: #333; }
   .icon { display: block; font-size: 40px; }
   .ballicon { display: block; width: 90px; margin: 0 auto 8px; }
-  canvas { width: 100%; max-width: 480px; background: #fff; border-radius: 16px; touch-action: none; user-select: none; }
+  canvas { width: 100%; max-width: 1400px; background: #fff; border-radius: 16px; touch-action: none; user-select: none; }
   .back { margin-bottom: 12px; padding: 8px 16px; font-size: 14px; border: none; border-radius: 12px; background: #fff; color: #333; }
   .icon2048 { display: block; width: 70px; margin: 0 auto 8px; padding: 22px 0; border-radius: 12px; background: #f4c6ee; color: #5f5270; font-weight: bold; font-size: 22px; }
-  #board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 360px; box-sizing: border-box; margin: 12px auto; padding: 8px; background: #b9aecb; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 900px; min-width: 240px; container-type: inline-size; box-sizing: border-box; margin: 12px auto; padding: 8px; background: #b9aecb; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #board { width: min(100%, calc(100vh - 330px)); }
+  #board { width: min(100%, calc(100dvh - 330px)); }
+  body.swipe { touch-action: none; }
   .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: bold; font-size: 24px; }
   .moving { position: absolute; z-index: 2; transition: transform 0.12s ease-in-out; }
   .back.on { background: #8b74c9; color: #fff; }
-  #field { display: grid; gap: 4px; width: 100%; max-width: 400px; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #field { display: grid; gap: 4px; width: 100%; max-width: 900px; min-width: 240px; container-type: inline-size; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #field { width: min(100%, calc(100vh - 320px)); }
+  #field { width: min(100%, calc(100dvh - 320px)); }
   .cell { aspect-ratio: 1; min-width: 0; padding: 0; border: none; border-radius: 8px; background: #c9a7ff; font-size: 18px; font-weight: bold; color: #3d3350; }
   .cell.open { background: #fff; }
   .cell.boom { background: #ff8f8f; }
@@ -28,7 +35,7 @@
   .cell.open.alt { background: #f1eafc; }
   .cell.boom, .cell.boom.alt { background: #ff8f8f; }
   .bit { position: fixed; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; z-index: 5; }
-  .stage { position: relative; max-width: 480px; margin: 0 auto; }
+  .stage { position: relative; margin: 0 auto; }
   .popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 100; width: max-content; max-width: 92%; box-sizing: border-box; padding: 14px 18px; background: rgba(255,255,255,0.96); border-radius: 18px; box-shadow: 0 6px 24px rgba(61,51,80,0.35); animation: pop 0.25s ease-out; }
   .popup.hidden { display: none; }
   .popup b { display: block; font-size: 24px; margin-bottom: 10px; color: #3d3350; }
@@ -37,11 +44,12 @@
   #jump { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* 連打しても拡大や画面の動きが起きないようにする */
   body.playing { min-height: 100vh; overflow: hidden; touch-action: none; }
-  #table { position: relative; margin: 8px auto 0; width: 100%; max-width: 480px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  #table { position: relative; margin: 8px auto 0; width: 100%; max-width: 760px; container-type: inline-size; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .slot, .pc { position: absolute; box-sizing: border-box; border-radius: 7px; }
   .slot { border: 2px dashed #b9aecb; color: #b9aecb; font-size: 20px; display: flex; align-items: center; justify-content: center; }
-  .pc { background: #fff; border: 1px solid #b9aecb; color: #3d3350; font-weight: bold; text-align: left; padding: 2px 4px; font-size: 14px; line-height: 1.2; transition: left 0.2s, top 0.2s; }
-  .pc i { display: block; font-style: normal; font-size: 24px; text-align: center; }
+  .pc { font-size: 14px; background: #fff; border: 1px solid #b9aecb; color: #3d3350; font-weight: bold; text-align: left; padding: 2px 4px; line-height: 1.2; transition: left 0.2s, top 0.2s; }
+  .pc { font-size: 3cqw; }
+  .pc i { display: block; font-style: normal; font-size: 24px; font-size: 5cqw; text-align: center; }
   .pc.red { color: #e0527a; }
   .pc.down { background: repeating-linear-gradient(45deg, #c9a7ff 0 5px, #b993f7 5px 10px); border-color: #fff; color: transparent; }
   .pc.sel { background: #fff3a8; box-shadow: 0 0 0 3px #ffb46b; }
@@ -59,11 +67,23 @@
   #myId { display: block; font-size: 26px; letter-spacing: 2px; font-weight: bold; color: #3d3350; user-select: all; -webkit-user-select: all; }
   .tip { font-size: 13px; color: #776e85; }
   .box .back { background: #ede4fb; }
+  /* ダブルタップ拡大だけ無効（ピンチやスクロールはそのまま） */
+  html, body { touch-action: manipulation; }
+  header { position: relative; }
+  #fsBtn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; padding: 0; border: none; border-radius: 10px; background: #ede4fb; color: #5f5270; font-size: 20px; line-height: 1; cursor: pointer; }
+  #fsBtn.hidden { display: none; }
+  #hk { padding-bottom: 24px; }
+  #hkModes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; max-width: 560px; margin: 8px auto; }
+  #hkModes .card small { display: block; margin-top: 4px; font-size: 12px; color: #776e85; }
+  #hkLevels { margin: 12px 0; }
+  #hkLevels.hidden { display: none; }
+  #hkBar { display: flex; justify-content: center; gap: 8px; }
+  #hkCanvas { display: block; margin: 0 auto; max-width: none; }
 </style>
 </head>
 <body>
 
-<header>🎮 ミニゲームひろば</header>
+<header id="title" role="button" tabindex="0">🎮 ミニゲームひろば<button id="fsBtn" class="hidden" aria-label="全画面の切りかえ" title="全画面">⛶</button></header>
 
 <!-- 外側：ゲーム一覧 -->
 <div id="home" class="screen">
@@ -77,6 +97,7 @@
     <button class="card" id="open2048"><span class="icon2048">2048</span>2048</button>
     <button class="card" id="openMine"><span class="icon">💣</span>マインスイーパー</button>
     <button class="card" id="openSol"><span class="icon">🃏</span>ソリティア</button>
+    <button class="card" id="openHk"><span class="icon">🏒</span>エアホッケー</button>
     <button class="card" disabled><span class="icon">❓</span>じゅんびちゅう</button>
   </div>
   <div id="tools">
@@ -93,7 +114,7 @@
     <button class="back ballLv on" data-lv="1">ふつう</button>
     <button class="back ballLv" data-lv="2">むずかしい</button>
   </div>
-  <div class="stage">
+  <div class="stage" id="ballStage">
     <canvas id="canvas" width="480" height="240"></canvas>
     <div class="popup hidden" id="popBall"><b></b><button id="againBall">もう一度</button></div>
   </div>
@@ -182,6 +203,35 @@
   <p id="meMsg"></p>
 </div>
 
+<div id="hk" class="screen hidden">
+  <div id="hkMenu">
+    <button class="back" id="hkHomeBtn">← もどる</button>
+    <h2>🏒 エアホッケー</h2>
+    <div id="hkModes">
+      <button class="card" data-mode="2p"><span class="icon">👫</span>2人対戦<small>1台を向かい合って</small></button>
+      <button class="card" data-mode="4p"><span class="icon">👪</span>4人対戦<small>4辺にすわって</small></button>
+      <button class="card" data-mode="ai"><span class="icon">🤖</span>1人 vs AI<small>強さを選べるよ</small></button>
+    </div>
+    <div id="hkLevels" class="hidden">
+      <p>AIの強さをえらんでね</p>
+      <button class="back" data-level="0">やさしい</button>
+      <button class="back" data-level="1">ふつう</button>
+      <button class="back" data-level="2">むずかしい</button>
+    </div>
+    <p class="tip">2人・AI対戦は7点先取。<br>4人対戦はライフ3つ、ゴールを入れられるたびに1つ減って、最後まで残った人の勝ち！<br>指でマレットを動かしてパックを打とう。</p>
+  </div>
+  <div id="hkGame" class="hidden">
+    <div id="hkBar">
+      <button class="back" id="hkMenuBtn">← メニュー</button>
+      <button class="back" id="hkPause">⏸ 一時停止</button>
+    </div>
+    <div class="stage">
+      <canvas id="hkCanvas" width="300" height="450"></canvas>
+      <div class="popup hidden" id="popHk"><b></b><button id="hkBtnA"></button><button id="hkBtnB"></button></div>
+    </div>
+  </div>
+</div>
+
 <script>
 // ポップアップを出す・しまう
 const popTimers = {};
@@ -202,7 +252,9 @@ const jump = document.getElementById("jump");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-const GROUND = 200;   // 地面の高さ
+const LW = 480;      // ゲームの横の広さ（内部の座標。画面に合わせて拡大される）
+let LH = 240;         // 縦の広さ（画面の縦横比に合わせて変わる）
+let GROUND = LH - 40; // 地面の高さ
 const SIZE = 30;      // ボールの大きさ
 const START = 5;      // 最初の速さ
 // start=最初の速さ、accel=加速のしかた、max=最高の速さ
@@ -225,7 +277,7 @@ loadBest();
 function reset() {
   y = GROUND - SIZE;
   speedY = 0;
-  barX = canvas.width;
+  barX = LW;
   barH = 40;
   speed = BALL[ballLv].start;
   score = 0;
@@ -250,7 +302,7 @@ function update(step) {
   barX -= speed * step;
   if (barX < -20) {
     // 速いほど次の棒を遠くから出す（よけられなくならないように）
-    barX = canvas.width + speed * 30 + Math.random() * 150;
+    barX = LW + speed * 30 + Math.random() * 150;
     barH = 25 + Math.random() * 35;
     score++;
     if (score > best) {
@@ -272,10 +324,10 @@ function update(step) {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, LW, LH);
   ctx.fillStyle = "#999";
   ctx.beginPath();
-  ctx.roundRect(0, GROUND, canvas.width, 4, 2);
+  ctx.roundRect(0, GROUND, LW, 4, 2);
   ctx.fill();
   ctx.fillStyle = "#f28ab2";
   ctx.beginPath();
@@ -291,10 +343,30 @@ function draw() {
   ctx.fillText("スコア " + score, 12, 28);
   ctx.fillText("最高 " + best, 12, 54);
   ctx.textAlign = "right";
-  ctx.fillText("速度 " + (speed / START).toFixed(1) + "倍", canvas.width - 12, 28);
+  ctx.fillText("速度 " + (speed / START).toFixed(1) + "倍", LW - 12, 28);
   ctx.textAlign = "center";
-  if (state === "ready") ctx.fillText("タップでスタート", 240, 100);
+  if (state === "ready") ctx.fillText("タップでスタート", LW / 2, LH / 2 - 20);
 }
+
+// 見えている画面の空きに合わせて、できるだけ大きく表示する
+function fitBall() {
+  if (jump.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(160, window.innerHeight - canvas.getBoundingClientRect().top - 88);
+  LH = Math.round(Math.min(560, Math.max(240, LW * availH / availW)));   // 縦長の画面ほど縦に広く
+  const cssW = Math.min(availW, availH * LW / LH, 1400);
+  const k = cssW / LW * (window.devicePixelRatio || 1);                 // くっきり表示
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssW * LH / LW + "px";
+  canvas.parentElement.style.width = cssW + "px";
+  canvas.width = Math.round(LW * k);
+  canvas.height = Math.round(LH * k);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const old = GROUND;
+  GROUND = LH - 40;
+  if (typeof y === "number") y += GROUND - old;                         // プレイ中に大きさが変わっても地面にそろえる
+}
+window.addEventListener("resize", fitBall);
 
 function loop(now) {
   const step = Math.min((now - last) / 16.7, 3);  // 端末の速さの差をなくす
@@ -309,6 +381,7 @@ document.getElementById("openJump").onclick = () => {
   home.classList.add("hidden");
   jump.classList.remove("hidden");
   document.body.classList.add("playing");
+  fitBall();
   reset();
   last = performance.now();
   loopId = requestAnimationFrame(loop);
@@ -348,10 +421,18 @@ function loadBest2048() {
 }
 loadBest2048();
 
-function addTile() {
+// 戻したあとにやり直すための記録（「どっちへ動かして、どこに何が出たか」）
+let redo = [];
+
+function addTile(forced) {
   const empty = [];
   cells.forEach((v, i) => { if (!v) empty.push(i); });
-  if (empty.length) cells[empty[Math.floor(Math.random() * empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+  if (!empty.length) return null;
+  let i, v;
+  if (forced && cells[forced.i] === 0) { i = forced.i; v = forced.v; }        // 前と同じ
+  else { i = empty[Math.floor(Math.random() * empty.length)]; v = Math.random() < 0.9 ? 2 : 4; }   // 2が9割、4が1割
+  cells[i] = v;
+  return { i, v };
 }
 
 function newGame() {
@@ -359,6 +440,7 @@ function newGame() {
   points = 0;
   history = [];
   won = false;
+  redo = [];
   addTile(); addTile();
   show();
 }
@@ -411,12 +493,14 @@ function move(dir) {
     });
   }
   if (cells.every((v, i) => v === before[i])) return;   // 動かなければ何もしない
-  history.push({ cells: before, points });
+  const oldPoints = points;
   points += gain;
-  const added = cells.slice();
-  addTile();
-  const fresh = cells.findIndex((v, i) => v !== added[i]);
-  animate(moves, merged, fresh);
+  const again = redo[redo.length - 1];
+  let spawn;
+  if (again && again.dir === dir) { spawn = addTile(again.spawn); redo.pop(); }   // 戻したあと同じ動き → 同じタイル
+  else { redo = []; spawn = addTile(null); }                                    // ちがう動きなら、また新しく決める
+  history.push({ cells: before, points: oldPoints, dir, spawn });
+  animate(moves, merged, spawn ? spawn.i : -1);
 }
 
 function animate(moves, merged, fresh) {
@@ -437,7 +521,7 @@ function animate(moves, merged, fresh) {
     show();
     // 合体したマスはぽんっと大きく、新しいマスはふわっと出す
     merged.forEach(i => board.children[i].animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 150));
-    board.children[fresh].animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 150);
+    if (fresh >= 0) board.children[fresh].animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 150);
   }, 120);
 }
 
@@ -458,7 +542,7 @@ function show() {
   cells.forEach(v => {
     const t = document.createElement("div");
     t.className = "tile";
-    if (N === 5) t.style.fontSize = "19px";
+    t.style.fontSize = (N === 5 ? 5.4 : 7) + "cqw";
     t.textContent = v || "";
     t.style.background = v ? COLORS[Math.min(Math.log2(v), 11)] : COLORS[0];
     t.style.color = "#3d3350";
@@ -472,19 +556,21 @@ function show() {
   else showPopup("pop2048", "ゲームオーバー");
 }
 
-let startX = null, startY = null;
-board.addEventListener("pointerdown", e => {
-  startX = e.clientX; startY = e.clientY;
-  board.setPointerCapture(e.pointerId);
+// 画面のどこをスワイプしても動く（ボタンの上は除く）
+let swipe = null;
+document.addEventListener("pointerdown", e => {
+  if (g2048.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  swipe = { x: e.clientX, y: e.clientY };
 });
-board.addEventListener("pointerup", e => {
-  if (startX === null) return;
-  const dx = e.clientX - startX, dy = e.clientY - startY;
-  startX = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+document.addEventListener("pointerup", e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  swipe = null;
+  if (g2048.classList.contains("hidden") || Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
   if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
   else move(dy > 0 ? "down" : "up");
 });
+document.addEventListener("pointercancel", () => { swipe = null; });
 document.addEventListener("keydown", e => {
   const dirs = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
   if (g2048.classList.contains("hidden") || !dirs[e.key]) return;
@@ -495,10 +581,12 @@ document.addEventListener("keydown", e => {
 document.getElementById("open2048").onclick = () => {
   home.classList.add("hidden");
   g2048.classList.remove("hidden");
+  document.body.classList.add("swipe");
   if (!cells) newGame();   // 途中で戻っても続きから
 };
 document.getElementById("back2048").onclick = () => {
   g2048.classList.add("hidden");
+  document.body.classList.remove("swipe");
   home.classList.remove("hidden");
 };
 document.getElementById("new2048").onclick = newGame;
@@ -507,11 +595,12 @@ document.getElementById("popUndo").onclick = () => document.getElementById("undo
 document.querySelectorAll(".size").forEach(b => b.onclick = () => {
   if (+b.dataset.size === N) return;
   if (timer) show();
-  saved[N] = { cells, points, history, won };
+  saved[N] = { cells, points, history, won, redo };
   N = +b.dataset.size;
   document.querySelectorAll(".size").forEach(x => x.classList.toggle("on", x === b));
+  redo = [];
   loadBest2048();
-  if (saved[N]) { ({ cells, points, history, won } = saved[N]); show(); }
+  if (saved[N]) { ({ cells, points, history, won, redo } = saved[N]); show(); }
   else newGame();
 });
 document.getElementById("undo").onclick = () => {
@@ -519,6 +608,7 @@ document.getElementById("undo").onclick = () => {
   if (!last) return;
   cells = last.cells;
   points = last.points;
+  redo.push({ dir: last.dir, spawn: last.spawn });
   won = cells.includes(2048);
   show();
 };
@@ -550,7 +640,7 @@ function newField(lv) {
   grid.forEach((c, i) => {
     const b = document.createElement("button");
     b.className = "cell";
-    b.style.fontSize = n > 9 ? "13px" : "18px";
+    b.style.fontSize = (46 / n) + "cqw";
     b.style.borderRadius = n > 9 ? "5px" : "8px";
     b.onclick = () => press(i);
     b.oncontextmenu = e => { e.preventDefault(); toggleFlag(i); };   // パソコンは右クリックで旗
@@ -783,7 +873,7 @@ function renderSol() {
       else if (name[0] === "t") {
         x = colX(+name[1]);
         top = y;
-        y += faceUp[c] ? 22 : 9;
+        y += faceUp[c] ? h * 0.33 : h * 0.135;
         height = Math.max(height, top + h);
       } else x = colX(0);
       const el = cardEls[c];
@@ -970,6 +1060,9 @@ document.getElementById("backSol").onclick = () => {
   home.classList.remove("hidden");
 };
 window.addEventListener("resize", () => { if (piles) renderSol(); });
+sol.addEventListener("click", e => {
+  if (selected && !e.target.closest("button, .pc, .slot, .popup")) { selected = null; renderSol(); }
+});
 
 // ───── ここからオンライン（ランキング・引き継ぎ） ─────
 // Supabaseの「Project URL」と「anon / publishable key」をここに貼る（空のあいだはオフラインで遊べる）
@@ -1042,8 +1135,10 @@ function setLocalBests(scores) {
 // 起動したら、サーバーの記録と高いほうにそろえる
 async function syncFromServer() {
   if (!online) return;
+  const id = playerId;
   try {
-    const data = await api("mg_get_my_data", { p_id: playerId });
+    const data = await api("mg_get_my_data", { p_id: id });
+    if (id !== playerId) return;                   // 待っているあいだにIDが変わった（引き継いだ）ら、やめる
     playerName = data.name || "";
     for (const [game, key] of Object.entries(GAME_KEYS)) {
       const server = Number(data.scores[game]) || 0;
@@ -1137,6 +1232,7 @@ document.getElementById("restoreBtn").onclick = async () => {
   try {
     const data = await api("mg_get_my_data", { p_id: code });
     if (data.name === null) return say("そのIDは見つからなかったよ");
+    await flush();                                // 今のIDの分は、先に送り終える
     playerId = code;
     try { localStorage.setItem("mgPlayerId", code); } catch (e) {}
     playerName = data.name;
@@ -1147,6 +1243,464 @@ document.getElementById("restoreBtn").onclick = async () => {
     say("引き継いだよ！");
   } catch (e) { say("引き継げなかったよ。あとでもう一回ためしてね"); }
 };
+
+
+// ───── ここからエアホッケー ─────
+const hk = document.getElementById("hk");
+const hkMenu = document.getElementById("hkMenu");
+const hkGame = document.getElementById("hkGame");
+const hkCanvas = document.getElementById("hkCanvas");
+const hkCtx = hkCanvas.getContext("2d");
+
+const HK_R = 24;        // パックの半径
+const HK_MR = 42;       // マレット（打つ道具）の半径
+const HK_POST = 9;      // ゴールの柱の半径
+const HK_SUB = 6;       // 1コマを細かく分けて計算する回数（すり抜け防止）
+const HK_MAXV = 28;     // パックの最高速度
+const HK_REST = 0.92;   // 壁ではね返る強さ
+const HK_WIN = 7;       // 2人・AI対戦は7点先取
+const HK_LIVES = 3;     // 4人対戦は、ゴールを入れられるたびに1つ減る
+const HK_COLORS = { bottom: "#f28ab2", top: "#6ec6ff", left: "#9bd84a", right: "#ffa24d" };
+const HK_NAMES = { bottom: "ピンク", top: "ブルー", left: "グリーン", right: "オレンジ" };
+const HK_ANGLE = { bottom: 0, top: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 };   // 文字を各プレイヤーのほうへ向ける角度
+// AIの強さ：speed=マレットの速さ、every=考え直す間隔（コマ）、noise=ねらいのズレ、attackSpeed=この速さ以下のパックを打ちにいく
+const HK_AI = [
+  { name: "やさしい", speed: 4.5, every: 14, noise: 46, predict: false, attackSpeed: 3, aim: 0, tol: 40 },
+  { name: "ふつう", speed: 9, every: 6, noise: 16, predict: true, attackSpeed: 8, aim: 0.6, tol: 22 },
+  { name: "むずかしい", speed: 14.5, every: 2, noise: 4, predict: true, attackSpeed: 14, aim: 1, tol: 12 }
+];
+
+let hkMode = "2p", hkAiLevel = 1;
+let hkW = 600, hkH = 900, hkRot = false, hkScale = 1;
+let hkPlayers = [], hkPuck = { x: 0, y: 0, vx: 0, vy: 0 };
+let hkState = "menu", hkTimer = 0, hkPaused = false, hkMsg = "", hkStall = 0, hkNextServe = "bottom";
+let hkLoopId = 0, hkLastTime = 0;
+
+const hkClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const hkGW = () => hkMode === "4p" ? 250 : 220;       // ゴールの幅
+
+// 各プレイヤーが動かせる範囲
+function hkRegion(side) {
+  const W = hkW, H = hkH, R = HK_MR;
+  if (hkMode !== "4p") return side === "bottom" ? { x0: R, x1: W - R, y0: H / 2 + R, y1: H - R } : { x0: R, x1: W - R, y0: R, y1: H / 2 - R };
+  if (side === "bottom") return { x0: W * 0.2, x1: W * 0.8, y0: H * 0.68, y1: H - R };
+  if (side === "top") return { x0: W * 0.2, x1: W * 0.8, y0: R, y1: H * 0.32 };
+  if (side === "left") return { x0: R, x1: W * 0.32, y0: H * 0.2, y1: H * 0.8 };
+  return { x0: W * 0.68, x1: W - R, y0: H * 0.2, y1: H * 0.8 };
+}
+function hkHome(side) {
+  return { bottom: { x: hkW / 2, y: hkH - 130 }, top: { x: hkW / 2, y: 130 }, left: { x: 130, y: hkH / 2 }, right: { x: hkW - 130, y: hkH / 2 } }[side];
+}
+
+function hkNewGame(mode, level) {
+  hkMode = mode;
+  if (level !== undefined) hkAiLevel = level;
+  hkW = mode === "4p" ? 800 : 600;
+  hkH = mode === "4p" ? 800 : 900;
+  const sides = mode === "4p" ? ["bottom", "right", "top", "left"] : ["bottom", "top"];
+  hkPlayers = sides.map(side => {
+    const home = hkHome(side), ai = mode === "ai" && side === "top";
+    return { side, ai, alive: true, score: 0, lives: HK_LIVES, x: home.x, y: home.y, tx: home.x, ty: home.y, vx: 0, vy: 0, pid: null,
+      think: 0, maxSpeed: ai ? HK_AI[hkAiLevel].speed : 70, region: hkRegion(side) };
+  });
+  hkPaused = false;
+  hkPopupHide();
+  hkServe(mode === "4p" ? null : (Math.random() < 0.5 ? "bottom" : "top"));
+  hkState = "count";
+  hkTimer = 130;
+  hkMsg = "";
+}
+
+// パックを置く（点を入れられた人のほうに置く）
+function hkServe(side) {
+  hkStall = 0;
+  if (hkMode !== "4p") { hkPuck = { x: hkW / 2, y: side === "bottom" ? hkH * 0.7 : hkH * 0.3, vx: 0, vy: 0 }; return; }
+  const alive = hkPlayers.filter(p => p.alive);
+  const to = alive[Math.floor(Math.random() * alive.length)];
+  const d = { bottom: [0, 1], top: [0, -1], left: [-1, 0], right: [1, 0] }[to.side];
+  const a = (Math.random() - 0.5) * 0.8, c = Math.cos(a), s = Math.sin(a);
+  hkPuck = { x: hkW / 2, y: hkH / 2, vx: (d[0] * c - d[1] * s) * 3.5, vy: (d[0] * s + d[1] * c) * 3.5 };
+}
+
+// ── 物理 ──
+function hkSub(f) {
+  for (const p of hkPlayers) {
+    if (!p.alive) continue;
+    const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), max = p.maxSpeed * f;
+    const k = d > max ? max / d : 1;
+    p.x += dx * k; p.y += dy * k;
+    p.vx = dx * k / f; p.vy = dy * k / f;            // マレットの速さ（1コマあたり）
+  }
+  const pk = hkPuck;
+  if (hkState === "goal") { pk.x += pk.vx * f; pk.y += pk.vy * f; return; }   // 入ったパックはそのまま流れていく
+  if (hkState !== "play") return;
+  pk.x += pk.vx * f; pk.y += pk.vy * f;
+  const damp = Math.pow(0.992, f);
+  pk.vx *= damp; pk.vy *= damp;
+  for (const p of hkPlayers) {
+    if (!p.alive) continue;
+    const dx = pk.x - p.x, dy = pk.y - p.y, d = Math.hypot(dx, dy), min = HK_R + HK_MR;
+    if (d >= min) continue;
+    const nx = d > 0.001 ? dx / d : 0, ny = d > 0.001 ? dy / d : -1;
+    pk.x = p.x + nx * min; pk.y = p.y + ny * min;
+    const vn = (pk.vx - p.vx) * nx + (pk.vy - p.vy) * ny;
+    if (vn < 0) { pk.vx -= 1.9 * vn * nx; pk.vy -= 1.9 * vn * ny; }
+    const sp = Math.hypot(pk.vx, pk.vy);
+    if (sp > HK_MAXV) { pk.vx *= HK_MAXV / sp; pk.vy *= HK_MAXV / sp; }
+  }
+  hkWalls();
+}
+
+function hkGoalOpen(side) {
+  return hkMode === "4p" ? hkPlayers.find(p => p.side === side).alive : (side === "top" || side === "bottom");
+}
+
+function hkWalls() {
+  const pk = hkPuck, W = hkW, H = hkH, r = HK_R, G = hkGW() / 2;
+  if (pk.y - r < 0 && !(hkGoalOpen("top") && Math.abs(pk.x - W / 2) < G)) { pk.y = r; pk.vy = Math.abs(pk.vy) * HK_REST; pk.vx += (Math.random() - 0.5) * 0.5; }
+  if (pk.y + r > H && !(hkGoalOpen("bottom") && Math.abs(pk.x - W / 2) < G)) { pk.y = H - r; pk.vy = -Math.abs(pk.vy) * HK_REST; pk.vx += (Math.random() - 0.5) * 0.5; }
+  if (pk.x - r < 0 && !(hkGoalOpen("left") && Math.abs(pk.y - H / 2) < G)) { pk.x = r; pk.vx = Math.abs(pk.vx) * HK_REST; pk.vy += (Math.random() - 0.5) * 0.5; }
+  if (pk.x + r > W && !(hkGoalOpen("right") && Math.abs(pk.y - H / 2) < G)) { pk.x = W - r; pk.vx = -Math.abs(pk.vx) * HK_REST; pk.vy += (Math.random() - 0.5) * 0.5; }
+  // ゴールの柱
+  for (const s of ["top", "bottom", "left", "right"]) {
+    if (!hkGoalOpen(s)) continue;
+    for (const sign of [-1, 1]) {
+      const px = s === "top" || s === "bottom" ? W / 2 + sign * G : (s === "left" ? 0 : W);
+      const py = s === "left" || s === "right" ? H / 2 + sign * G : (s === "top" ? 0 : H);
+      const dx = pk.x - px, dy = pk.y - py, d = Math.hypot(dx, dy), min = r + HK_POST;
+      if (d >= min || d < 0.001) continue;
+      const nx = dx / d, ny = dy / d;
+      pk.x = px + nx * min; pk.y = py + ny * min;
+      const vn = pk.vx * nx + pk.vy * ny;
+      if (vn < 0) { pk.vx -= 1.9 * vn * nx; pk.vy -= 1.9 * vn * ny; }
+    }
+  }
+  // 中心が線をこえたらゴール
+  if (hkGoalOpen("top") && pk.y < 0) return hkGoalScored("top");
+  if (hkGoalOpen("bottom") && pk.y > H) return hkGoalScored("bottom");
+  if (hkGoalOpen("left") && pk.x < 0) return hkGoalScored("left");
+  if (hkGoalOpen("right") && pk.x > W) return hkGoalScored("right");
+}
+
+function hkGoalScored(side) {
+  const victim = hkPlayers.find(p => p.side === side);
+  hkState = "goal";
+  hkTimer = 70;
+  hkNextServe = side;
+  if (hkMode === "4p") {
+    victim.lives--;
+    hkMsg = HK_NAMES[side] + " −1";
+    if (victim.lives <= 0) { victim.alive = false; hkMsg = HK_NAMES[side] + " 脱落！"; }
+    const left = hkPlayers.filter(p => p.alive);
+    if (left.length === 1) hkFinish(left[0]);
+  } else {
+    const scorer = hkPlayers.find(p => p !== victim);
+    scorer.score++;
+    hkMsg = "ゴール！";
+    if (scorer.score >= HK_WIN) hkFinish(scorer);
+  }
+}
+
+function hkFinish(winner) {
+  hkState = "over";
+  const title = hkMode === "ai" ? (winner.ai ? "AIの勝ち…" : "あなたの勝ち！🎉") : HK_NAMES[winner.side] + "の勝ち！🎉";
+  hkMsg = title;
+  setTimeout(() => { if (hkState === "over") hkPopup(title, "もう一度", () => hkBegin(hkMode, hkAiLevel), "メニューへ", hkShowMenu); }, 900);
+}
+
+// ── AI（上側のプレイヤー） ──
+function hkFold(x) {                                   // 横の壁ではね返りながら進んだ先の位置
+  const lo = HK_R, w = hkW - 2 * HK_R;
+  let t = (x - lo) % (2 * w);
+  if (t < 0) t += 2 * w;
+  return lo + (t > w ? 2 * w - t : t);
+}
+
+function hkAiThink(p, dt) {
+  p.think -= dt;
+  if (p.think > 0) return;
+  const L = HK_AI[hkAiLevel];
+  p.think = L.every;
+  const pk = hkPuck, W = hkW, H = hkH, R = HK_MR, r = HK_R, defY = 120;
+  const noise = () => (Math.random() * 2 - 1) * L.noise;
+  const speed = Math.hypot(pk.vx, pk.vy);
+  let tx = W / 2 + (pk.x - W / 2) * 0.2, ty = defY;    // ふだんは、ゴールの前で待つ
+  if (hkState === "play") {
+    const inMine = pk.y < H / 2 + R * 0.3;
+    if (!inMine) p.bank = L.aim >= 1 && Math.random() < 0.5 ? (Math.random() < 0.5 ? -1 : 1) : 0;   // 次に打つとき、かべを使うか決めておく
+    if (inMine && speed < L.attackSpeed) {
+      // 打つ：相手のゴールへ向けて、パックの後ろから押し出す
+      let ax = W / 2;
+      if (L.aim) { const human = hkPlayers.find(q => !q.ai); ax = W / 2 + (human.x < W / 2 ? 1 : -1) * (hkGW() / 2 - HK_R - 12) * L.aim; }
+      if (p.bank) ax = p.bank < 0 ? -ax : 2 * W - ax;                // かべに当てて打つ（バンクショット）
+      const dx = ax - pk.x, dy = H + 30 - pk.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+      const bx = pk.x - ux * (R + r + 10), by = pk.y - uy * (R + r + 10);
+      const along = (p.x - pk.x) * ux + (p.y - pk.y) * uy;            // パックの後ろ(−)か前(＋)か
+      const off = Math.abs(-(p.x - pk.x) * uy + (p.y - pk.y) * ux);   // 打つ線からのずれ
+      if (along < -(R + r) * 0.5 && off < L.tol) { tx = pk.x + ux * (r + 30); ty = pk.y + uy * (r + 30); }
+      else if (along > -(R + r) * 0.2) { tx = pk.x + (p.x >= pk.x ? 1 : -1) * (R + r + 30); ty = by; }   // 前にいたら横から回りこむ
+      else { tx = bx; ty = by; }
+    } else if (pk.vy < -0.5 || inMine) {
+      // 守る：パックが来る場所へ先回り
+      let px = pk.x;
+      if (L.predict && pk.vy < -0.3) px = hkFold(pk.x + pk.vx * ((defY - pk.y) / pk.vy));
+      tx = px; ty = defY;
+    }
+  }
+  const g = p.region;
+  p.tx = hkClamp(tx + noise(), g.x0, g.x1);
+  p.ty = hkClamp(ty + noise() * 0.4, g.y0, g.y1);
+}
+
+// ── 1コマの進行 ──
+function hkUpdate(dt) {
+  if (hkState === "count") { hkTimer -= dt; if (hkTimer <= 0) hkState = "play"; }
+  else if (hkState === "goal") {
+    hkTimer -= dt;
+    if (hkTimer <= 0) { hkServe(hkNextServe); hkState = "count"; hkTimer = 80; hkMsg = ""; }
+  }
+  for (const p of hkPlayers) if (p.ai && p.alive) hkAiThink(p, dt);
+  const n = Math.max(1, Math.round(dt * HK_SUB));
+  for (let i = 0; i < n; i++) hkSub(1 / HK_SUB);
+  if (hkState === "play") {                            // パックが止まって誰も打てないときは、ちょっと動かす
+    hkStall = Math.hypot(hkPuck.vx, hkPuck.vy) < 0.35 ? hkStall + dt : 0;
+    if (hkStall > (hkMode === "4p" ? 100 : 180)) {
+      const sides = hkPlayers.filter(p => p.alive);
+      const to = sides[Math.floor(Math.random() * sides.length)].side;
+      const d = { bottom: [0, 1], top: [0, -1], left: [-1, 0], right: [1, 0] }[to];
+      hkPuck.vx = d[0] * 4; hkPuck.vy = d[1] * 4;
+      hkStall = 0;
+    }
+  }
+}
+
+// ── 描画 ──
+function hkDraw() {
+  const c = hkCtx, W = hkW, H = hkH, k = hkScale * (window.devicePixelRatio || 1);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, hkCanvas.width, hkCanvas.height);
+  if (hkRot) c.setTransform(0, k, -k, 0, H * k, 0); else c.setTransform(k, 0, 0, k, 0, 0);
+
+  c.fillStyle = "#fff";
+  c.beginPath(); c.roundRect(0, 0, W, H, 28); c.fill();
+  c.strokeStyle = "#e4dcf0"; c.lineWidth = 6; c.stroke();
+  c.lineWidth = 4; c.strokeStyle = "#ece6f6";
+  c.beginPath(); c.arc(W / 2, H / 2, hkMode === "4p" ? 110 : 90, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  if (hkMode === "4p") { c.moveTo(0, 0); c.lineTo(W, H); c.moveTo(W, 0); c.lineTo(0, H); }
+  else { c.moveTo(0, H / 2); c.lineTo(W, H / 2); }
+  c.stroke();
+
+  // ゴール
+  const G = hkGW() / 2;
+  for (const p of hkPlayers) {
+    const s = p.side, open = p.alive;
+    const horiz = s === "top" || s === "bottom";
+    const wx = s === "left" ? 0 : s === "right" ? W : W / 2, wy = s === "top" ? 0 : s === "bottom" ? H : H / 2;
+    c.strokeStyle = open ? HK_COLORS[s] : "#cfc8dc";
+    c.lineWidth = 12; c.lineCap = "round";
+    c.beginPath();
+    if (horiz) { c.moveTo(wx - G, wy); c.lineTo(wx + G, wy); } else { c.moveTo(wx, wy - G); c.lineTo(wx, wy + G); }
+    c.stroke();
+    c.lineCap = "butt";
+    if (open) {
+      c.fillStyle = "#8d82a3";
+      for (const sign of [-1, 1]) { c.beginPath(); c.arc(horiz ? wx + sign * G : wx, horiz ? wy : wy + sign * G, HK_POST, 0, Math.PI * 2); c.fill(); }
+    }
+  }
+
+  // 点数・ライフ
+  c.textAlign = "center"; c.textBaseline = "middle";
+  const text = (str, x, y, ang, size, color, alpha) => {
+    c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = alpha; c.fillStyle = color;
+    c.font = "bold " + size + "px sans-serif"; c.fillText(str, 0, 0); c.restore();
+  };
+  if (hkMode !== "4p") {
+    for (const p of hkPlayers) {
+      const bottom = p.side === "bottom";
+      text(String(p.score), bottom ? W - 60 : 60, bottom ? H / 2 + 60 : H / 2 - 60, HK_ANGLE[p.side], 80, HK_COLORS[p.side], 0.5);
+    }
+  } else {
+    for (const p of hkPlayers) {
+      const pos = { bottom: [W / 2, H - 46], top: [W / 2, 46], left: [46, H / 2], right: [W - 46, H / 2] }[p.side];
+      text(p.alive ? "♥".repeat(p.lives) : "✕", pos[0], pos[1], HK_ANGLE[p.side], 40, HK_COLORS[p.side], 0.9);
+    }
+  }
+
+  // マレットとパック
+  for (const p of hkPlayers) {
+    if (!p.alive) continue;
+    c.fillStyle = HK_COLORS[p.side];
+    c.beginPath(); c.arc(p.x, p.y, HK_MR, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "rgba(255,255,255,0.45)";
+    c.beginPath(); c.arc(p.x, p.y, HK_MR * 0.55, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "rgba(61,51,80,0.25)"; c.lineWidth = 3;
+    c.beginPath(); c.arc(p.x, p.y, HK_MR - 1.5, 0, Math.PI * 2); c.stroke();
+  }
+  if (hkState !== "menu") {
+    c.fillStyle = "#3d3350";
+    c.beginPath(); c.arc(hkPuck.x, hkPuck.y, HK_R, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#8d82a3"; c.lineWidth = 3;
+    c.beginPath(); c.arc(hkPuck.x, hkPuck.y, HK_R * 0.62, 0, Math.PI * 2); c.stroke();
+  }
+
+  // まん中のメッセージ（向かい合う人それぞれに読める向きで）
+  let msg = "";
+  if (hkState === "count") msg = String(hkClamp(Math.ceil(hkTimer / 40), 1, 3));
+  else if (hkState === "goal" || hkState === "over") msg = hkMsg;
+  if (msg) {
+    const humans = hkPlayers.filter(p => !p.ai && (p.alive || hkMode !== "4p"));
+    const spots = hkMode === "ai" ? [["bottom", 0]] : humans.map(p => [p.side, 1]);
+    for (const [s, off] of spots) {
+      const dir = { bottom: [0, 1], top: [0, -1], left: [-1, 0], right: [1, 0] }[s], dist = hkMode === "4p" ? 150 : (hkMode === "ai" ? 0 : 90);
+      text(msg, W / 2 + dir[0] * dist * off, H / 2 + dir[1] * dist * off, HK_ANGLE[s], msg.length > 3 ? 44 : 90, "#3d3350", 0.85);
+    }
+  }
+}
+
+function hkLoop(now) {
+  const dt = Math.min((now - hkLastTime) / 16.7, 2.5);
+  hkLastTime = now;
+  if (!hkPaused) hkUpdate(dt);
+  hkDraw();
+  hkLoopId = requestAnimationFrame(hkLoop);
+}
+
+// ── 画面の大きさに合わせる（横長なら、テーブルを横向きにする） ──
+function hkFit() {
+  if (hk.classList.contains("hidden") || hkGame.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(240, window.innerHeight - hkCanvas.getBoundingClientRect().top - 12);
+  hkRot = hkMode !== "4p" && availW > availH;
+  const dw = hkRot ? hkH : hkW, dh = hkRot ? hkW : hkH;
+  hkScale = Math.min(availW / dw, availH / dh);
+  const dpr = window.devicePixelRatio || 1;
+  hkCanvas.style.width = dw * hkScale + "px";
+  hkCanvas.style.height = dh * hkScale + "px";
+  hkCanvas.parentElement.style.width = dw * hkScale + "px";
+  hkCanvas.width = Math.round(dw * hkScale * dpr);
+  hkCanvas.height = Math.round(dh * hkScale * dpr);
+}
+window.addEventListener("resize", hkFit);
+
+// ── 指の操作（何人でも同時に） ──
+function hkPoint(e) {
+  const rect = hkCanvas.getBoundingClientRect();
+  const dw = hkRot ? hkH : hkW, dh = hkRot ? hkW : hkH;
+  const X = (e.clientX - rect.left) / rect.width * dw, Y = (e.clientY - rect.top) / rect.height * dh;
+  return hkRot ? { x: Y, y: hkH - X } : { x: X, y: Y };
+}
+function hkWhose(pt) {                                 // 触った場所は、だれの担当？
+  if (hkMode === "ai") return hkPlayers.find(p => !p.ai);
+  let side;
+  if (hkMode === "2p") side = pt.y < hkH / 2 ? "top" : "bottom";
+  else {
+    const dx = pt.x - hkW / 2, dy = pt.y - hkH / 2;
+    side = Math.abs(dy) >= Math.abs(dx) ? (dy > 0 ? "bottom" : "top") : (dx > 0 ? "right" : "left");
+  }
+  return hkPlayers.find(p => p.side === side);
+}
+function hkAim(p, pt) { p.tx = hkClamp(pt.x, p.region.x0, p.region.x1); p.ty = hkClamp(pt.y, p.region.y0, p.region.y1); }
+hkCanvas.addEventListener("pointerdown", e => {
+  if (hkState === "over" || hkPaused) return;
+  const p = hkWhose(hkPoint(e));
+  if (!p || !p.alive || p.ai) return;
+  p.pid = e.pointerId;
+  hkCanvas.setPointerCapture(e.pointerId);
+  hkAim(p, hkPoint(e));
+});
+hkCanvas.addEventListener("pointermove", e => {
+  const p = hkPlayers.find(q => q.pid === e.pointerId);
+  if (p && !hkPaused) hkAim(p, hkPoint(e));
+});
+const hkRelease = e => {
+  const p = hkPlayers.find(q => q.pid === e.pointerId);
+  if (p) { p.pid = null; p.tx = p.x; p.ty = p.y; }     // 指をはなしたら、その場で止まる
+};
+hkCanvas.addEventListener("pointerup", hkRelease);
+hkCanvas.addEventListener("pointercancel", hkRelease);
+
+// ── メニューと画面の切りかえ ──
+function hkPopup(title, aLabel, aFn, bLabel, bFn) {
+  const pop = document.getElementById("popHk");
+  pop.querySelector("b").textContent = title;
+  const a = document.getElementById("hkBtnA"), b = document.getElementById("hkBtnB");
+  a.textContent = aLabel; a.onclick = aFn;
+  b.textContent = bLabel; b.onclick = bFn;
+  pop.classList.remove("hidden");
+}
+function hkPopupHide() { document.getElementById("popHk").classList.add("hidden"); }
+
+function hkShowMenu() {
+  cancelAnimationFrame(hkLoopId);
+  hkState = "menu";
+  hkPopupHide();
+  document.body.classList.remove("playing");
+  hkMenu.classList.remove("hidden");
+  hkGame.classList.add("hidden");
+  document.getElementById("hkLevels").classList.add("hidden");
+}
+function hkBegin(mode, level) {
+  hkMenu.classList.add("hidden");
+  hkGame.classList.remove("hidden");
+  document.body.classList.add("playing");
+  hkNewGame(mode, level);
+  hkFit();
+  cancelAnimationFrame(hkLoopId);
+  hkLastTime = performance.now();
+  hkLoopId = requestAnimationFrame(hkLoop);
+  document.getElementById("hkPause").textContent = "⏸ 一時停止";
+}
+document.getElementById("openHk").onclick = () => {
+  home.classList.add("hidden");
+  hk.classList.remove("hidden");
+  hkShowMenu();
+};
+document.getElementById("hkHomeBtn").onclick = () => goHome();
+document.getElementById("hkMenuBtn").onclick = hkShowMenu;
+document.querySelectorAll("#hkMenu [data-mode]").forEach(b => b.onclick = () => {
+  if (b.dataset.mode === "ai") document.getElementById("hkLevels").classList.remove("hidden");
+  else hkBegin(b.dataset.mode);
+});
+document.querySelectorAll("#hkLevels [data-level]").forEach(b => b.onclick = () => hkBegin("ai", +b.dataset.level));
+document.getElementById("hkPause").onclick = e => {
+  if (hkState === "over" || hkState === "menu") return;
+  hkPaused = !hkPaused;
+  e.target.textContent = hkPaused ? "▶ つづける" : "⏸ 一時停止";
+  if (hkPaused) hkPopup("一時停止", "つづける", () => document.getElementById("hkPause").click(), "メニューへ", hkShowMenu);
+  else hkPopupHide();
+};
+
+// ── タイトルを押したら、どの画面からでもホームへ ──
+function goHome() {
+  cancelAnimationFrame(loopId);
+  cancelAnimationFrame(hkLoopId);
+  hkState = "menu"; hkPaused = false;
+  document.body.classList.remove("playing", "swipe");
+  [jump, g2048, mine, sol, rankScreen, meScreen, hk].forEach(el => el.classList.add("hidden"));
+  home.classList.remove("hidden");
+  window.scrollTo(0, 0);
+}
+const title = document.getElementById("title");
+title.onclick = goHome;
+title.onkeydown = e => { if (e.target === title && (e.key === "Enter" || e.key === " ")) goHome(); };
+
+
+// ── 全画面ボタン ──
+const fsBtn = document.getElementById("fsBtn");
+const fsEl = document.documentElement;
+const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+if (document.fullscreenEnabled || document.webkitFullscreenEnabled) fsBtn.classList.remove("hidden");
+fsBtn.onclick = e => {
+  e.stopPropagation();
+  try {
+    if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
+  } catch (err) {}
+};
+const fsSync = () => { fsBtn.textContent = fsOn() ? "✕" : "⛶"; fsBtn.title = fsOn() ? "全画面をやめる" : "全画面"; setTimeout(() => window.dispatchEvent(new Event("resize")), 100); };
+document.addEventListener("fullscreenchange", fsSync);
+document.addEventListener("webkitfullscreenchange", fsSync);
 
 syncFromServer();
 </script>
