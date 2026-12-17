@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>ミニゲームひろば</title>
@@ -25,7 +25,7 @@
   .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: bold; font-size: 24px; }
   .moving { position: absolute; z-index: 2; transition: transform 0.12s ease-in-out; }
   .back.on { background: #8b74c9; color: #fff; }
-  #field { display: grid; gap: 4px; width: 100%; max-width: 900px; min-width: 240px; container-type: inline-size; margin: 0 auto; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #field { display: grid; gap: 4px; width: 100%; max-width: 900px; min-width: 240px; container-type: inline-size; margin: 0 auto; user-select: none; -webkit-user-select: none; }
   #field { width: min(100%, calc(100vh - 320px)); }
   #field { width: min(100%, calc(100dvh - 320px)); }
   .cell { aspect-ratio: 1; min-width: 0; padding: 0; border: none; border-radius: 8px; background: #c9a7ff; font-size: 18px; font-weight: bold; color: #3d3350; }
@@ -44,7 +44,7 @@
   #jump { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   /* 連打しても拡大や画面の動きが起きないようにする */
   body.playing { min-height: 100vh; overflow: hidden; touch-action: none; }
-  #table { position: relative; margin: 8px auto 0; width: 100%; max-width: 760px; container-type: inline-size; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  #table { position: relative; margin: 8px auto 0; width: 100%; max-width: 760px; container-type: inline-size; user-select: none; -webkit-user-select: none; }
   .slot, .pc { position: absolute; box-sizing: border-box; border-radius: 7px; }
   .slot { border: 2px dashed #b9aecb; color: #b9aecb; font-size: 20px; display: flex; align-items: center; justify-content: center; }
   .pc { font-size: 14px; background: #fff; border: 1px solid #b9aecb; color: #3d3350; font-weight: bold; text-align: left; padding: 2px 4px; line-height: 1.2; transition: left 0.2s, top 0.2s; }
@@ -67,8 +67,6 @@
   #myId { display: block; font-size: 26px; letter-spacing: 2px; font-weight: bold; color: #3d3350; user-select: all; -webkit-user-select: all; }
   .tip { font-size: 13px; color: #776e85; }
   .box .back { background: #ede4fb; }
-  /* ダブルタップ拡大だけ無効（ピンチやスクロールはそのまま） */
-  html, body { touch-action: manipulation; }
   header { position: relative; }
   #bigBtn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); height: 34px; padding: 0 10px; border: none; border-radius: 10px; background: #ede4fb; color: #5f5270; font-size: 13px; font-weight: bold; line-height: 1; cursor: pointer; white-space: nowrap; }
   /* 大きく表示：まわりの文字や余白を減らして、ゲームを広く使う */
@@ -88,8 +86,11 @@
   #hkLevels { margin: 12px 0; }
   #hkLevels.hidden { display: none; }
   #hkBar { display: flex; justify-content: center; gap: 8px; }
-  #hkCanvas, #clCanvas { display: block; margin: 0 auto; max-width: none; }
+  #hkCanvas, #clCanvas, #swCanvas { display: block; margin: 0 auto; max-width: none; }
   .cap { font-size: 12px; margin: 6px 0 0; }
+  /* ゲーム画面の中だけ、長押しで文字選択やコピーのメニューが出ないようにする（プレイヤー画面のIDや名前の入力は、ふつうにコピペできる） */
+  #jump, #g2048, #mine, #sol, #hk, #climb, #swing { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #jump .rkList, #g2048 .rkList, #climb .rkList, #swing .rkList { -webkit-user-select: none; user-select: none; }
   /* ゲーム画面の下のランキング（たたんでおける） */
   .rkBox { max-width: 480px; margin: 8px auto 0; background: #fff; border-radius: 14px; text-align: left; }
   .rkBox summary { padding: 10px 14px; font-weight: bold; font-size: 15px; cursor: pointer; list-style: none; }
@@ -123,6 +124,11 @@
         <path d="M27 54 Q50 16 73 24" fill="none" stroke="#bbb" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
         <circle cx="73" cy="24" r="9" fill="#f28ab2"/><path d="M20 40 l9 -5 v10z" fill="#e0527a"/>
       </svg>かべジャンプ</button>
+    <button class="card" id="openSw"><svg class="ballicon" viewBox="0 0 100 70" aria-hidden="true">
+        <rect x="4" y="30" width="22" height="40" fill="#9e8fc4"/><rect x="74" y="20" width="22" height="50" fill="#9e8fc4"/><rect x="30" y="42" width="18" height="28" fill="#c9bde6"/>
+        <path d="M62 6 L40 30" stroke="#bbb" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="6" r="3.5" fill="#bbb"/>
+        <circle cx="38" cy="33" r="9" fill="#f28ab2"/>
+      </svg>ロープスイング</button>
     <button class="card" id="openHk"><span class="icon">🏒</span>エアホッケー</button>
     <button class="card" disabled><span class="icon">❓</span>じゅんびちゅう</button>
   </div>
@@ -206,6 +212,9 @@
     <button class="back rk" data-game="climb_0">かべジャンプ やさしい</button>
     <button class="back rk" data-game="climb_1">かべジャンプ ふつう</button>
     <button class="back rk" data-game="climb_2">かべジャンプ むずかしい</button>
+    <button class="back rk" data-game="swing_0">ロープスイング やさしい</button>
+    <button class="back rk" data-game="swing_1">ロープスイング ふつう</button>
+    <button class="back rk" data-game="swing_2">ロープスイング むずかしい</button>
     <button class="back rk" data-game="g2048_4">2048 4×4</button>
     <button class="back rk" data-game="g2048_5">2048 5×5</button>
   </div>
@@ -247,6 +256,21 @@
   </div>
   <p class="cap">タップでジャンプ！空中でもう一回タップ → はね返る（3回まで）</p>
   <details class="rkBox" data-kind="climb"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
+</div>
+
+<div id="swing" class="screen hidden">
+  <button class="back" id="backSw">← もどる</button><br>
+  <div>
+    <button class="back swLv" data-lv="0">やさしい</button>
+    <button class="back swLv on" data-lv="1">ふつう</button>
+    <button class="back swLv" data-lv="2">むずかしい</button>
+  </div>
+  <div class="stage">
+    <canvas id="swCanvas" width="360" height="600"></canvas>
+    <div class="popup hidden" id="popSw"><b></b><button id="againSw">もう一度</button></div>
+  </div>
+  <p class="cap">建物を長押しでロープ → はなして飛ぶ（うしろの暗い霧に注意）</p>
+  <details class="rkBox" data-kind="swing"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
 <div id="hk" class="screen hidden">
@@ -1111,7 +1135,7 @@ const SUPABASE_KEY = "sb_publishable_MQIJ4oql2CTkvpnHcht7qg_kg7gdwB3";
 const online = !!(SUPABASE_URL && SUPABASE_KEY);
 
 // ゲーム名 → このブラウザに保存している最高スコアの名前
-const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5", climb_0: "climbBest0", climb_1: "climbBest1", climb_2: "climbBest2" };
+const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5", climb_0: "climbBest0", climb_1: "climbBest1", climb_2: "climbBest2", swing_0: "swingBest0", swing_1: "swingBest1", swing_2: "swingBest2" };
 
 // 通信：関数を呼ぶだけ
 async function api(fn, args, keepalive) {
@@ -1171,6 +1195,7 @@ function setLocalBests(scores) {
   loadBest();
   loadBest2048();
   loadClBest();
+  loadSwBest();
 }
 
 // 起動したら、サーバーの記録と高いほうにそろえる
@@ -1191,6 +1216,7 @@ async function syncFromServer() {
     loadBest();
     loadBest2048();
     loadClBest();
+    loadSwBest();
   } catch (e) {}
 }
 
@@ -1234,7 +1260,7 @@ async function fillRanking(box, game) {
 function loadRanking() { return fillRanking(document.getElementById("rankList"), rankGame); }
 
 // ゲーム画面の下のランキング（ふだんはたたんである）
-const RK_GAME = { ball: () => "ball_" + ballLv, g2048: () => "g2048_" + N, climb: () => "climb_" + clLv };
+const RK_GAME = { ball: () => "ball_" + ballLv, g2048: () => "g2048_" + N, climb: () => "climb_" + clLv, swing: () => "swing_" + swLv };
 function refreshRk(kind) {
   document.querySelectorAll('.rkBox[open][data-kind="' + kind + '"]').forEach(d => fillRanking(d.querySelector(".rkList"), RK_GAME[kind]()));
 }
@@ -1938,15 +1964,222 @@ document.addEventListener("pointerdown", e => {
   clTap();
 });
 
+
+// ───── ここからロープスイング ─────
+const swing = document.getElementById("swing");
+const swCanvas = document.getElementById("swCanvas");
+const swCtx = swCanvas.getContext("2d");
+const SW_W = 360, SW_H = 600, SW_GY = 520, SW_R = 12, SW_PX = 30;   // 30pxで1m
+// g=重力、reach=ロープをかけられる一番遠い距離、mist=うしろからせまる霧の速さ、pump=つかまっているときの加速
+const SW_LV = [
+  { name: "やさしい", key: "swingBest0", g: 760, reach: 520, ang: 58, mist: 70, pump: 480 },
+  { name: "ふつう", key: "swingBest1", g: 900, reach: 440, ang: 55, mist: 100, pump: 400 },
+  { name: "むずかしい", key: "swingBest2", g: 1040, reach: 360, ang: 52, mist: 135, pump: 390 }
+];
+let swLv = 1, swState = "ready", swBest = 0, swScore = 0, swLoopId = 0, swLast = 0, swScale = 1;
+let swX = 0, swY = 0, swVX = 0, swVY = 0, swRope = null, swMaxX = 0, swMist = -300, swCamX = 0, swCamY = 0, swTime = 0, swPtr = null, swHold = false, swMiss = 0, swTarget = null;
+
+function loadSwBest() { swBest = 0; try { swBest = Number(localStorage.getItem(SW_LV[swLv].key)) || 0; } catch (e) {} }
+function swReset() {
+  swX = 0; swY = SW_GY - 280; swVX = 190; swVY = 0; swRope = null; swMaxX = 0; swMist = -300; swScore = 0; swPtr = null; swHold = false; swMiss = 0; swTarget = null;
+  swCamX = swX - SW_W * 0.32; swCamY = Math.min(SW_GY - SW_H + 70, swY - SW_H * 0.45);
+  swState = "ready"; hidePopup("popSw");
+}
+// ビル（地面に立っている、世界に固定された建物）
+const SW_SLOT = 90;
+const swHash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+function swBuilding(i) {
+  const w = 80 + swHash(i + 5) * 8, h = (i >= -1 && i <= 4 ? 300 : 240) + swHash(i + 11) * (i >= -1 && i <= 4 ? 140 : 230);   // すき間は2〜10px、低いビルは少なめ
+  return { x: i * SW_SLOT + (SW_SLOT - w) / 2, w, h };
+}
+function swInBuilding(px, py) {
+  const b = swBuilding(Math.floor(px / SW_SLOT));
+  return px >= b.x && px <= b.x + b.w && py >= SW_GY - b.h && py <= SW_GY;
+}
+// ロープをかける：タップした場所（建物の上）に、ボールからその場所までの長さでくっつく
+function swTryAttach() {
+  if (!swTarget) return false;
+  const L = SW_LV[swLv];
+  let tx = swTarget.x, ty = swTarget.y;
+  if (!swInBuilding(tx, ty)) {                          // 建物のふちを少しはずしたときは、近くの建物に寄せる
+    let found = false;
+    for (let r = 6; r <= 40 && !found; r += 6) for (let k = 0; k < 16; k++) {
+      const x = swTarget.x + Math.cos(k * Math.PI / 8) * r, y = swTarget.y + Math.sin(k * Math.PI / 8) * r;
+      if (swInBuilding(x, y)) { tx = x; ty = y; found = true; break; }
+    }
+    if (!found) return false;
+  }
+  const d = Math.hypot(tx - swX, ty - swY);
+  if (d < 40 || d > L.reach) return false;
+  swRope = { x: tx, y: ty, len: d };
+  return true;
+}
+function swDie() {
+  swState = "over"; swRope = null;
+  if (swScore > swBest) {
+    swBest = swScore;
+    try { localStorage.setItem(SW_LV[swLv].key, swBest); } catch (e) {}
+    submitBest("swing_" + swLv, swBest);
+  }
+  showPopup("popSw", "ゲームオーバー　" + swScore + "m");
+}
+function swStep(dt) {
+  const L = SW_LV[swLv];
+  if (swHold && !swRope) swTryAttach();             // 長押しのあいだ、建物にとどくまでためす
+  swVY += L.g * dt;
+  swX += swVX * dt; swY += swVY * dt;
+  if (swRope) {                                       // ロープにつかまっているあいだ、すこし加速する（こぐ感じ）
+    const sp0 = Math.hypot(swVX, swVY);
+    if (sp0 > 1) { swVX += swVX / sp0 * L.pump * dt; swVY += swVY / sp0 * L.pump * dt; }
+  }
+  if (swRope) {                                       // ロープがピンと張ったら、それより外には行けない
+    const dx = swX - swRope.x, dy = swY - swRope.y, d = Math.hypot(dx, dy);
+    if (d > swRope.len) {
+      const nx = dx / d, ny = dy / d;
+      swX = swRope.x + nx * swRope.len; swY = swRope.y + ny * swRope.len;
+      const vr = swVX * nx + swVY * ny;
+      if (vr > 0) { swVX -= vr * nx; swVY -= vr * ny; }
+    }
+  }
+  if (swY < SW_GY - 900) { swY = SW_GY - 900; if (swVY < 0) swVY = 0; }   // 高すぎるところには行けない
+  const sp = Math.hypot(swVX, swVY);
+  if (sp > 760) { swVX *= 760 / sp; swVY *= 760 / sp; }
+  if (swX > swMaxX) { swMaxX = swX; swScore = Math.floor(swMaxX / SW_PX); }
+  swMist += L.mist * (1 + Math.min(1.2, swMaxX / 6000)) * dt;
+  if (swY + SW_R >= SW_GY || swX - SW_R < swMist) swDie();
+}
+function swUpdate(dt) {
+  if (swState !== "over") swTime += dt;
+  if (swState === "play") { const n = Math.ceil(dt * 120); for (let i = 0; i < n && swState === "play"; i++) swStep(dt / n); }
+  const tx = swX - SW_W * 0.32, ty = Math.min(SW_GY - SW_H + 70, swY - SW_H * 0.45);
+  const k = Math.min(1, dt * 6);
+  swCamX += (tx - swCamX) * k; swCamY += (ty - swCamY) * k;
+}
+
+// 手前のビル（ロープがくっつくビル）。窓は場所ごとに固定して、ちらつかない
+function swNearBuildings(c) {
+  const gy = SW_GY - swCamY, i0 = Math.floor(swCamX / SW_SLOT) - 1, i1 = Math.ceil((swCamX + SW_W) / SW_SLOT) + 1;
+  for (let i = i0; i <= i1; i++) {
+    const b = swBuilding(i), x = b.x - swCamX, top = gy - b.h;
+    c.fillStyle = "#9e8fc4"; c.fillRect(x, top, b.w, b.h);
+    c.fillStyle = "#8d7db7"; c.fillRect(x, top, b.w, 5);                    // 屋上
+    const cols = Math.max(1, Math.floor((b.w - 8) / 26)), rows = Math.floor((b.h - 40) / 38);
+    const mx = (b.w - cols * 26 + 10) / 2;
+    c.fillStyle = "rgba(255,244,196,0.9)";
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) c.fillRect(x + mx + q * 26, top + 22 + r * 38, 16, 22);
+  }
+}
+function swFarBuildings(c) {                                               // 奥のビル（ただのかざり）
+  const off = swCamX * 0.3, gy = SW_GY - swCamY, slot = 56;
+  for (let i = Math.floor(off / slot) - 1; i <= Math.ceil((off + SW_W) / slot) + 1; i++) {
+    const h = 240 + swHash(i + 7) * 320;
+    c.fillStyle = "#c9bde6"; c.fillRect(i * slot - off, gy - h, slot - 5, h);
+  }
+}
+function swDraw() {
+  const c = swCtx, k = swScale * (window.devicePixelRatio || 1), W = SW_W, H = SW_H;
+  c.setTransform(k, 0, 0, k, 0, 0);
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#cbbcf0"); g.addColorStop(0.6, "#f4d3ea"); g.addColorStop(1, "#ffe9d6");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  swFarBuildings(c);
+  swNearBuildings(c);
+  const gy = SW_GY - swCamY;                          // 地面
+  c.fillStyle = "#5b4d78"; c.fillRect(0, gy, W, H - gy + 4);
+  c.fillStyle = "rgba(255,255,255,0.35)";
+  for (let x = -((swCamX * 1) % 60) - 60; x < W; x += 60) c.fillRect(x, gy + 22, 30, 4);
+  // ロープ
+  const px = swX - swCamX, py = swY - swCamY;
+  if (swRope) {
+    const ax = swRope.x - swCamX, ay = swRope.y - swCamY;
+    c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(px, py); c.lineTo(ax, ay); c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(ax, ay, 5, 0, Math.PI * 2); c.fill();
+  }
+  // ボール
+  c.fillStyle = "#f28ab2"; c.beginPath(); c.arc(px, py, SW_R, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(px + 3, py - 3, 3.2, 0, Math.PI * 2); c.arc(px - 3, py - 3, 3.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#3d3350"; c.beginPath(); c.arc(px + 4, py - 3, 1.4, 0, Math.PI * 2); c.arc(px - 2, py - 3, 1.4, 0, Math.PI * 2); c.fill();
+  // うしろからせまる霧
+  const mx = swMist - swCamX;
+  if (mx > -40) {
+    const mg = c.createLinearGradient(mx - 90, 0, mx, 0);
+    mg.addColorStop(0, "rgba(61,51,80,0.92)"); mg.addColorStop(1, "rgba(61,51,80,0)");
+    c.fillStyle = "rgba(61,51,80,0.92)"; c.fillRect(0, 0, Math.max(0, mx - 90), H);
+    c.fillStyle = mg; c.fillRect(Math.max(0, mx - 90), 0, 90, H);
+  }
+  // 文字
+  c.fillStyle = "#3d3350"; c.font = "bold 22px sans-serif"; c.textAlign = "left"; c.textBaseline = "alphabetic";
+  c.fillStyle = "#fff"; c.fillText("距離 " + swScore + "m", 14, 32);
+  c.font = "15px sans-serif"; c.fillText("最高 " + swBest + "m", 14, 54);
+  c.textAlign = "right"; c.fillText(SW_LV[swLv].name, W - 14, 32);
+  c.textAlign = "center";
+  if (swState === "ready") {
+    c.fillStyle = "rgba(255,255,255,0.82)"; c.beginPath(); c.roundRect(W / 2 - 128, H * 0.28 - 30, 256, 100, 16); c.fill();
+    c.fillStyle = "#3d3350"; c.font = "bold 20px sans-serif"; c.fillText("建物をタップ！", W / 2, H * 0.28);
+    c.font = "15px sans-serif"; c.fillText("タップした場所にロープがかかる", W / 2, H * 0.28 + 28);
+    c.fillText("指をはなすと、外れて飛ぶ", W / 2, H * 0.28 + 52);
+  }
+}
+function swLoop(now) {
+  const dt = Math.min((now - swLast) / 1000, 0.05);
+  swLast = now;
+  swUpdate(dt); swDraw();
+  swLoopId = requestAnimationFrame(swLoop);
+}
+function swFit() {
+  if (swing.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(240, window.innerHeight - swCanvas.getBoundingClientRect().top - (document.body.classList.contains("big") ? 24 : 128));
+  swScale = Math.min(availW / SW_W, availH / SW_H);
+  const dpr = window.devicePixelRatio || 1;
+  swCanvas.style.width = SW_W * swScale + "px";
+  swCanvas.style.height = SW_H * swScale + "px";
+  swCanvas.parentElement.style.width = SW_W * swScale + "px";
+  swCanvas.width = Math.round(SW_W * swScale * dpr);
+  swCanvas.height = Math.round(SW_H * swScale * dpr);
+}
+window.addEventListener("resize", swFit);
+function swStop() { cancelAnimationFrame(swLoopId); }
+document.getElementById("openSw").onclick = () => {
+  home.classList.add("hidden");
+  swing.classList.remove("hidden");
+  document.body.classList.add("playing");
+  loadSwBest(); swReset(); swFit();
+  swStop(); swLast = performance.now(); swLoopId = requestAnimationFrame(swLoop);
+};
+document.getElementById("backSw").onclick = () => goHome();
+document.getElementById("againSw").onclick = () => swReset();
+document.querySelectorAll(".swLv").forEach(b => b.onclick = () => {
+  swLv = +b.dataset.lv;
+  document.querySelectorAll(".swLv").forEach(x => x.classList.toggle("on", x === b));
+  loadSwBest(); swReset(); refreshRk("swing");
+});
+// 長押し＝ロープ、はなす＝ジャンプ
+function swSetTarget(e) {                              // 指の場所 → 世界の場所
+  const r = swCanvas.getBoundingClientRect();
+  swTarget = { x: (e.clientX - r.left) / r.width * SW_W + swCamX, y: (e.clientY - r.top) / r.height * SW_H + swCamY };
+}
+document.addEventListener("pointerdown", e => {
+  if (swing.classList.contains("hidden") || swPtr !== null || e.target.closest("button, .popup, .rkBox")) return;
+  if (swState === "over") return;
+  if (swState === "ready") swState = "play";
+  swPtr = e.pointerId; swHold = true; swSetTarget(e);
+});
+document.addEventListener("pointermove", e => { if (e.pointerId === swPtr) swSetTarget(e); });
+const swRelease = e => { if (e.pointerId === swPtr) { swPtr = null; swHold = false; swRope = null; } };
+document.addEventListener("pointerup", swRelease);
+document.addEventListener("pointercancel", swRelease);
+
 // ── タイトルを押したら、どの画面からでもホームへ ──
 function goHome() {
   cancelAnimationFrame(loopId);
   clStop();
+  swStop();
   cancelAnimationFrame(hkLoopId);
   hkState = "menu"; hkPaused = false;
   document.body.classList.remove("playing", "swipe", "rkopen");
   document.querySelectorAll(".rkBox").forEach(d => d.open = false);
-  [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb].forEach(el => el.classList.add("hidden"));
+  [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb, swing].forEach(el => el.classList.add("hidden"));
   home.classList.remove("hidden");
   window.scrollTo(0, 0);
 }
@@ -1967,15 +2200,8 @@ bigBtn.onclick = e => { e.stopPropagation(); setBig(!document.body.classList.con
 bigBtn.onkeydown = e => e.stopPropagation();
 try { if (localStorage.getItem("mgBig")) setBig(true); } catch (e) {}
 
-// ── 拡大を止める（iPadのSafari対策） ──
-["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault()));
-let lastTouchEnd = 0;
-document.addEventListener("touchend", e => {
-  const now = Date.now();
-  // 同じ場所をすぐ2回さわった（ダブルタップ）ときだけ拡大を止める。ボタンやマスは普通に押せる
-  if (now - lastTouchEnd < 300 && !e.target.closest("button, a, input, header, [role=button], .cell, .pc, .slot, .popup, .rkBox, #board, canvas")) e.preventDefault();
-  lastTouchEnd = now;
-}, { passive: false });
+// ゲーム画面の中では、長押しメニューを出さない
+["jump", "g2048", "mine", "sol", "hk", "climb", "swing"].forEach(id => document.getElementById(id).addEventListener("contextmenu", e => e.preventDefault()));
 
 syncFromServer();
 </script>
