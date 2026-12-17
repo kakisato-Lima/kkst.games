@@ -19,8 +19,8 @@
   .back { margin-bottom: 12px; padding: 8px 16px; font-size: 14px; border: none; border-radius: 12px; background: #fff; color: #333; }
   .icon2048 { display: block; width: 70px; margin: 0 auto 8px; padding: 22px 0; border-radius: 12px; background: #f4c6ee; color: #5f5270; font-weight: bold; font-size: 22px; }
   #board { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 900px; min-width: 240px; container-type: inline-size; box-sizing: border-box; margin: 12px auto; padding: 8px; background: #b9aecb; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  #board { width: min(100%, calc(100vh - 330px)); }
-  #board { width: min(100%, calc(100dvh - 330px)); }
+  #board { width: min(100%, calc(100vh - 376px)); }
+  #board { width: min(100%, calc(100dvh - 376px)); }
   body.swipe { touch-action: none; }
   .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-weight: bold; font-size: 24px; }
   .moving { position: absolute; z-index: 2; transition: transform 0.12s ease-in-out; }
@@ -70,8 +70,18 @@
   /* ダブルタップ拡大だけ無効（ピンチやスクロールはそのまま） */
   html, body { touch-action: manipulation; }
   header { position: relative; }
-  #fsBtn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 36px; padding: 0; border: none; border-radius: 10px; background: #ede4fb; color: #5f5270; font-size: 20px; line-height: 1; cursor: pointer; }
-  #fsBtn.hidden { display: none; }
+  #bigBtn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); height: 34px; padding: 0 10px; border: none; border-radius: 10px; background: #ede4fb; color: #5f5270; font-size: 13px; font-weight: bold; line-height: 1; cursor: pointer; white-space: nowrap; }
+  /* 大きく表示：まわりの文字や余白を減らして、ゲームを広く使う */
+  body.big header { height: 0; padding: 0; overflow: visible; font-size: 0; background: none; }
+  body.big #bigBtn { position: fixed; top: 6px; right: 8px; transform: none; z-index: 300; height: 28px; font-size: 12px; opacity: 0.85; }
+  body.big .screen { padding: 40px 8px 8px; }
+  body.big .rkBox { display: none; }
+  body.big .back { margin-bottom: 6px; padding: 6px 12px; }
+  body.big #jump > p, body.big #climb > p, body.big .tip, body.big #hk h2 { display: none; }
+  body.big #board { width: min(100%, calc(100vh - 190px)); }
+  body.big #board { width: min(100%, calc(100dvh - 190px)); }
+  body.big #field { width: min(100%, calc(100vh - 226px)); }
+  body.big #field { width: min(100%, calc(100dvh - 226px)); }
   #hk { padding-bottom: 24px; }
   #hkModes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; max-width: 560px; margin: 8px auto; }
   #hkModes .card small { display: block; margin-top: 4px; font-size: 12px; color: #776e85; }
@@ -79,11 +89,22 @@
   #hkLevels.hidden { display: none; }
   #hkBar { display: flex; justify-content: center; gap: 8px; }
   #hkCanvas, #clCanvas { display: block; margin: 0 auto; max-width: none; }
+  .cap { font-size: 12px; margin: 6px 0 0; }
+  /* ゲーム画面の下のランキング（たたんでおける） */
+  .rkBox { max-width: 480px; margin: 8px auto 0; background: #fff; border-radius: 14px; text-align: left; }
+  .rkBox summary { padding: 10px 14px; font-weight: bold; font-size: 15px; cursor: pointer; list-style: none; }
+  .rkBox summary::-webkit-details-marker { display: none; }
+  .rkBox summary::after { content: "▼"; float: right; font-size: 12px; color: #8b74c9; }
+  .rkBox[open] summary::after { content: "▲"; }
+  .rkBox .rkList { padding: 0 8px 8px; }
+  .rkBox .rankRow { background: #f6f2fc; }
+  .rkBox .rankRow.me { background: #fff3a8; }
+  body.rkopen, body.rkopen.playing, body.rkopen.swipe { overflow: auto; touch-action: pan-y; }
 </style>
 </head>
 <body>
 
-<header id="title" role="button" tabindex="0">🎮 ミニゲームひろば<button id="fsBtn" class="hidden" aria-label="全画面の切りかえ" title="全画面">⛶</button></header>
+<header id="title" role="button" tabindex="0">🎮 ミニゲームひろば<button id="bigBtn" aria-label="表示の大きさを切りかえ">🔍 大きく</button></header>
 
 <!-- 外側：ゲーム一覧 -->
 <div id="home" class="screen">
@@ -124,6 +145,7 @@
     <div class="popup hidden" id="popBall"><b></b><button id="againBall">もう一度</button></div>
   </div>
   <p>画面のどこでもタップでジャンプ！</p>
+  <details class="rkBox" data-kind="ball"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
 <div id="g2048" class="screen hidden">
@@ -139,6 +161,7 @@
     <div class="popup hidden" id="pop2048"><b></b><button id="popNew">最初から</button><button id="popUndo">↩ 1つ戻す</button></div>
   </div>
   <p id="msg"></p>
+  <details class="rkBox" data-kind="g2048"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
 <div id="mine" class="screen hidden">
@@ -222,7 +245,8 @@
     <canvas id="clCanvas" width="360" height="600"></canvas>
     <div class="popup hidden" id="popCl"><b></b><button id="againCl">もう一度</button></div>
   </div>
-  <p>タップで反対のかべへジャンプ！<br>空中でもう一回タップすると、はね返るよ（3回まで）</p>
+  <p class="cap">タップでジャンプ！空中でもう一回タップ → はね返る（3回まで）</p>
+  <details class="rkBox" data-kind="climb"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
 <div id="hk" class="screen hidden">
@@ -263,6 +287,7 @@ function showPopup(id, title, delay = 0) {
     const p = document.getElementById(id);
     p.querySelector("b").textContent = title;
     p.classList.remove("hidden");
+    setTimeout(() => { if (typeof refreshOpenRk === "function") refreshOpenRk(); }, 1800);   // ゲームオーバー後にランキングを更新
   }, delay);
 }
 function hidePopup(id) {
@@ -374,7 +399,7 @@ function draw() {
 function fitBall() {
   if (jump.classList.contains("hidden")) return;
   const availW = Math.max(240, document.documentElement.clientWidth - 32);
-  const availH = Math.max(160, window.innerHeight - canvas.getBoundingClientRect().top - 88);
+  const availH = Math.max(160, window.innerHeight - canvas.getBoundingClientRect().top - (document.body.classList.contains("big") ? 24 : 134));
   LH = Math.round(Math.min(560, Math.max(240, LW * availH / availW)));   // 縦長の画面ほど縦に広く
   const cssW = Math.min(availW, availH * LW / LH, 1400);
   const k = cssW / LW * (window.devicePixelRatio || 1);                 // くっきり表示
@@ -409,16 +434,11 @@ document.getElementById("openJump").onclick = () => {
   loopId = requestAnimationFrame(loop);
 };
 
-document.getElementById("back").onclick = () => {
-  cancelAnimationFrame(loopId);
-  jump.classList.add("hidden");
-  document.body.classList.remove("playing");
-  home.classList.remove("hidden");
-};
+document.getElementById("back").onclick = () => goHome();
 
 // 画面のどこをタップしてもジャンプ（ボタンとポップアップの上は除く）
 document.addEventListener("pointerdown", e => {
-  if (jump.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  if (jump.classList.contains("hidden") || e.target.closest("button, .popup, .rkBox")) return;
   tap();
 });
 document.getElementById("againBall").onclick = () => { reset(); state = "play"; };
@@ -427,6 +447,7 @@ document.querySelectorAll(".ballLv").forEach(b => b.onclick = () => {
   document.querySelectorAll(".ballLv").forEach(x => x.classList.toggle("on", x === b));
   loadBest();
   reset();
+  refreshRk("ball");
 });
 
 // ───── ここから2048 ─────
@@ -581,7 +602,7 @@ function show() {
 // 画面のどこをスワイプしても動く（ボタンの上は除く）
 let swipe = null;
 document.addEventListener("pointerdown", e => {
-  if (g2048.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  if (g2048.classList.contains("hidden") || e.target.closest("button, .popup, .rkBox")) return;
   swipe = { x: e.clientX, y: e.clientY };
 });
 document.addEventListener("pointerup", e => {
@@ -606,11 +627,7 @@ document.getElementById("open2048").onclick = () => {
   document.body.classList.add("swipe");
   if (!cells) newGame();   // 途中で戻っても続きから
 };
-document.getElementById("back2048").onclick = () => {
-  g2048.classList.add("hidden");
-  document.body.classList.remove("swipe");
-  home.classList.remove("hidden");
-};
+document.getElementById("back2048").onclick = () => goHome();
 document.getElementById("new2048").onclick = newGame;
 document.getElementById("popNew").onclick = newGame;
 document.getElementById("popUndo").onclick = () => document.getElementById("undo").click();
@@ -624,6 +641,7 @@ document.querySelectorAll(".size").forEach(b => b.onclick = () => {
   loadBest2048();
   if (saved[N]) { ({ cells, points, history, won, redo } = saved[N]); show(); }
   else newGame();
+  refreshRk("g2048");
 });
 document.getElementById("undo").onclick = () => {
   const last = history.pop();
@@ -1181,17 +1199,17 @@ const rankScreen = document.getElementById("rank");
 const meScreen = document.getElementById("me");
 let rankGame = "ball_1", rankToken = 0;
 
-async function loadRanking() {
-  const box = document.getElementById("rankList");
-  const token = ++rankToken;                       // 切り替えが速いとき、古い結果を捨てる
+// どの場所にもランキングを表示する共通の関数
+async function fillRanking(box, game) {
+  const token = box._token = (box._token || 0) + 1;          // 切り替えが速いとき、古い結果を捨てる
   if (!online) { box.textContent = "サーバーがまだつながってないよ（コードの上のほうでURLとキーを入れてね）"; return; }
   box.textContent = "読み込み中…";
   try {
     await flush();
-    const rows = await api("mg_get_ranking", { p_game: rankGame, p_id: playerId, p_limit: 10 });
-    if (token !== rankToken) return;
+    const rows = await api("mg_get_ranking", { p_game: game, p_id: playerId, p_limit: 10 });
+    if (token !== box._token) return;
     box.textContent = "";
-    if (!rows.length) { box.textContent = "まだ記録がないよ。一番乗りしよう！"; return; }
+    if (!rows.length) box.textContent = "まだ記録がないよ。一番乗りしよう！";
     rows.forEach(r => {
       const row = document.createElement("div");
       row.className = "rankRow" + (r.is_me ? " me" : "");
@@ -1203,10 +1221,30 @@ async function loadRanking() {
       row.append(no, nm, sc);
       box.appendChild(row);
     });
+    if (Object.keys(pending).length) {                // サーバーに送れていない記録があるとき
+      const note = document.createElement("p");
+      note.className = "tip";
+      note.textContent = "⚠ サーバーに送れていない記録があるよ。あとで自動で送りなおすね";
+      box.appendChild(note);
+    }
   } catch (e) {
-    if (token === rankToken) box.textContent = "読み込めなかったよ。あとでもう一回ためしてね";
+    if (token === box._token) box.textContent = "読み込めなかったよ。あとでもう一回ためしてね";
   }
 }
+function loadRanking() { return fillRanking(document.getElementById("rankList"), rankGame); }
+
+// ゲーム画面の下のランキング（ふだんはたたんである）
+const RK_GAME = { ball: () => "ball_" + ballLv, g2048: () => "g2048_" + N, climb: () => "climb_" + clLv };
+function refreshRk(kind) {
+  document.querySelectorAll('.rkBox[open][data-kind="' + kind + '"]').forEach(d => fillRanking(d.querySelector(".rkList"), RK_GAME[kind]()));
+}
+function refreshOpenRk() {
+  document.querySelectorAll(".rkBox[open]").forEach(d => { if (d.offsetParent) fillRanking(d.querySelector(".rkList"), RK_GAME[d.dataset.kind]()); });
+}
+document.querySelectorAll(".rkBox").forEach(d => d.addEventListener("toggle", () => {
+  document.body.classList.toggle("rkopen", !!document.querySelector(".rkBox[open]"));
+  if (d.open) fillRanking(d.querySelector(".rkList"), RK_GAME[d.dataset.kind]());
+}));
 document.querySelectorAll(".rk").forEach(b => b.onclick = () => {
   rankGame = b.dataset.game;
   document.querySelectorAll(".rk").forEach(x => x.classList.toggle("on", x === b));
@@ -1710,9 +1748,9 @@ const CL_M = 24;                                                  // 24pxで1m
 const CL_REST = 4;                                                // 休憩所は4マスつづく
 // water=水の上がる速さ、cap=速くなる上限（倍）、prob=トゲが出る確率、amp=トゲの動く幅、period=動く周期（秒）、restEvery=休憩所が出る間隔
 const CL_LV = [
-  { name: "やさしい", key: "climbBest0", water: 34, cap: 2.0, prob: 0.30, probMax: 0.55, amp: 50, period: 2.8, restEvery: 10 },
-  { name: "ふつう", key: "climbBest1", water: 52, cap: 2.2, prob: 0.45, probMax: 0.72, amp: 56, period: 2.2, restEvery: 14 },
-  { name: "むずかしい", key: "climbBest2", water: 70, cap: 2.1, prob: 0.60, probMax: 0.88, amp: 60, period: 1.7, restEvery: 18 }
+  { name: "やさしい", key: "climbBest0", water: 52, cap: 1.8, prob: 0.30, probMax: 0.55, amp: 50, period: 2.8, restEvery: 10 },
+  { name: "ふつう", key: "climbBest1", water: 80, cap: 1.9, prob: 0.45, probMax: 0.72, amp: 56, period: 2.2, restEvery: 14 },
+  { name: "むずかしい", key: "climbBest2", water: 108, cap: 1.8, prob: 0.60, probMax: 0.88, amp: 60, period: 1.7, restEvery: 18 }
 ];
 let clLv = 1, clState = "ready", clBest = 0, clScore = 0, clLoopId = 0, clLast = 0;
 let clAir = false, clSideNow = "L", clX = CL_XL, clY = 0, clVX = 0, clVY = 0, clCharges = CL_AIR_MAX, clBuf = 0, clMaxY = 0;
@@ -1742,7 +1780,7 @@ function clHitSpike() {
 function loadClBest() { clBest = 0; try { clBest = Number(localStorage.getItem(CL_LV[clLv].key)) || 0; } catch (e) {} }
 function clReset() {
   clSlots = []; clAir = false; clSideNow = "L"; clX = CL_XL; clY = 0; clVX = 0; clVY = 0; clCharges = CL_AIR_MAX; clBuf = 0; clMaxY = 0;
-  clWater = -260; clCam = -150; clScore = 0; clState = "ready"; clMsg = 0;
+  clWater = -220; clCam = -150; clScore = 0; clState = "ready"; clMsg = 0;
   hidePopup("popCl");
 }
 function clJump() {                                    // かべからジャンプ（反対のかべへ）
@@ -1868,7 +1906,7 @@ function clLoop(now) {
 function clFit() {
   if (climb.classList.contains("hidden")) return;
   const availW = Math.max(240, document.documentElement.clientWidth - 32);
-  const availH = Math.max(240, window.innerHeight - clCanvas.getBoundingClientRect().top - 112);
+  const availH = Math.max(240, window.innerHeight - clCanvas.getBoundingClientRect().top - (document.body.classList.contains("big") ? 24 : 128));
   clScale = Math.min(availW / CL_W, availH / CL_H);
   const dpr = window.devicePixelRatio || 1;
   clCanvas.style.width = CL_W * clScale + "px";
@@ -1893,9 +1931,10 @@ document.querySelectorAll(".clLv").forEach(b => b.onclick = () => {
   clLv = +b.dataset.lv;
   document.querySelectorAll(".clLv").forEach(x => x.classList.toggle("on", x === b));
   loadClBest(); clReset();
+  refreshRk("climb");
 });
 document.addEventListener("pointerdown", e => {
-  if (climb.classList.contains("hidden") || e.target.closest("button, .popup")) return;
+  if (climb.classList.contains("hidden") || e.target.closest("button, .popup, .rkBox")) return;
   clTap();
 });
 
@@ -1905,7 +1944,8 @@ function goHome() {
   clStop();
   cancelAnimationFrame(hkLoopId);
   hkState = "menu"; hkPaused = false;
-  document.body.classList.remove("playing", "swipe");
+  document.body.classList.remove("playing", "swipe", "rkopen");
+  document.querySelectorAll(".rkBox").forEach(d => d.open = false);
   [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb].forEach(el => el.classList.add("hidden"));
   home.classList.remove("hidden");
   window.scrollTo(0, 0);
@@ -1915,21 +1955,17 @@ title.onclick = goHome;
 title.onkeydown = e => { if (e.target === title && (e.key === "Enter" || e.key === " ")) goHome(); };
 
 
-// ── 全画面ボタン ──
-const fsBtn = document.getElementById("fsBtn");
-const fsEl = document.documentElement;
-const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
-if (document.fullscreenEnabled || document.webkitFullscreenEnabled) fsBtn.classList.remove("hidden");
-fsBtn.onclick = e => {
-  e.stopPropagation();
-  try {
-    if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
-  } catch (err) {}
-};
-const fsSync = () => { fsBtn.textContent = fsOn() ? "✕" : "⛶"; fsBtn.title = fsOn() ? "全画面をやめる" : "全画面"; setTimeout(() => window.dispatchEvent(new Event("resize")), 100); };
-document.addEventListener("fullscreenchange", fsSync);
-document.addEventListener("webkitfullscreenchange", fsSync);
+// ── 「大きく表示」ボタン（まわりをへらして、ゲームを広く使う） ──
+const bigBtn = document.getElementById("bigBtn");
+function setBig(on) {
+  document.body.classList.toggle("big", on);
+  bigBtn.textContent = on ? "🔍 ふつう" : "🔍 大きく";
+  try { localStorage.setItem("mgBig", on ? "1" : ""); } catch (e) {}
+  window.dispatchEvent(new Event("resize"));
+}
+bigBtn.onclick = e => { e.stopPropagation(); setBig(!document.body.classList.contains("big")); };
+bigBtn.onkeydown = e => e.stopPropagation();
+try { if (localStorage.getItem("mgBig")) setBig(true); } catch (e) {}
 
 // ── 拡大を止める（iPadのSafari対策） ──
 ["gesturestart", "gesturechange", "gestureend"].forEach(t => document.addEventListener(t, e => e.preventDefault()));
@@ -1937,7 +1973,7 @@ let lastTouchEnd = 0;
 document.addEventListener("touchend", e => {
   const now = Date.now();
   // 同じ場所をすぐ2回さわった（ダブルタップ）ときだけ拡大を止める。ボタンやマスは普通に押せる
-  if (now - lastTouchEnd < 300 && !e.target.closest("button, a, input, header, [role=button], .cell, .pc, .slot, .popup, #board, canvas")) e.preventDefault();
+  if (now - lastTouchEnd < 300 && !e.target.closest("button, a, input, header, [role=button], .cell, .pc, .slot, .popup, .rkBox, #board, canvas")) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
 
