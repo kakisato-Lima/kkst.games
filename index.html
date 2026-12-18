@@ -86,11 +86,12 @@
   #hkLevels { margin: 12px 0; }
   #hkLevels.hidden { display: none; }
   #hkBar { display: flex; justify-content: center; gap: 8px; }
-  #hkCanvas, #clCanvas, #swCanvas { display: block; margin: 0 auto; max-width: none; }
+  #hkCanvas, #clCanvas, #swCanvas, #skCanvas, #wtCanvas { display: block; margin: 0 auto; max-width: none; }
   .cap { font-size: 12px; margin: 6px 0 0; }
+  #wtBtns { display: flex; justify-content: center; gap: 8px; margin-top: 8px; } #wtBtns .back { margin: 0; padding: 14px 16px; font-size: 16px; touch-action: none; }
   /* ゲーム画面の中だけ、長押しで文字選択やコピーのメニューが出ないようにする（プレイヤー画面のIDや名前の入力は、ふつうにコピペできる） */
-  #jump, #g2048, #mine, #sol, #hk, #climb, #swing { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  #jump .rkList, #g2048 .rkList, #climb .rkList, #swing .rkList { -webkit-user-select: none; user-select: none; }
+  #jump, #g2048, #mine, #sol, #hk, #climb, #swing, #stick, #water { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #jump .rkList, #g2048 .rkList, #climb .rkList, #swing .rkList, #stick .rkList { -webkit-user-select: none; user-select: none; }
   /* ゲーム画面の下のランキング（たたんでおける） */
   .rkBox { max-width: 480px; margin: 8px auto 0; background: #fff; border-radius: 14px; text-align: left; }
   .rkBox summary { padding: 10px 14px; font-weight: bold; font-size: 15px; cursor: pointer; list-style: none; }
@@ -129,6 +130,17 @@
         <path d="M62 6 L40 30" stroke="#bbb" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="6" r="3.5" fill="#bbb"/>
         <circle cx="38" cy="33" r="9" fill="#f28ab2"/>
       </svg>ロープスイング</button>
+    <button class="card" id="openSk"><svg class="ballicon" viewBox="0 0 100 70" aria-hidden="true">
+        <rect x="0" y="56" width="100" height="14" fill="#2b2640"/><rect x="34" y="40" width="26" height="16" fill="#2b2640"/><rect x="60" y="26" width="24" height="30" fill="#2b2640"/>
+        <circle cx="20" cy="30" r="5" fill="none" stroke="#2b2640" stroke-width="3"/><path d="M20 35 L19 46 M20 39 L11 35 M20 39 L29 33 M19 46 L12 56 M19 46 L27 54" fill="none" stroke="#2b2640" stroke-width="3" stroke-linecap="round"/>
+        <path d="M72 26 V8" stroke="#e64a4a" stroke-width="2.5"/><rect x="72" y="8" width="14" height="9" fill="#e64a4a"/>
+      </svg>棒人間ラン</button>
+    <button class="card" id="openWt"><svg class="ballicon" viewBox="0 0 100 70" aria-hidden="true">
+        <rect x="26" y="4" width="48" height="64" rx="6" fill="#f3f1f8"/>
+        <path d="M26 44 Q38 38 50 44 T74 44 V62 a6 6 0 0 1 -6 6 H32 a6 6 0 0 1 -6 -6z" fill="#6ec6e8"/>
+        <path d="M26 56 Q38 50 50 56 T74 56 V62 a6 6 0 0 1 -6 6 H32 a6 6 0 0 1 -6 -6z" fill="#f28ab2"/>
+        <rect x="42" y="8" width="16" height="12" rx="3" fill="#f5cf6a"/>
+      </svg>砂テトリス</button>
     <button class="card" id="openHk"><span class="icon">🏒</span>エアホッケー</button>
     <button class="card" disabled><span class="icon">❓</span>じゅんびちゅう</button>
   </div>
@@ -212,6 +224,12 @@
     <button class="back rk" data-game="climb_0">かべジャンプ やさしい</button>
     <button class="back rk" data-game="climb_1">かべジャンプ ふつう</button>
     <button class="back rk" data-game="climb_2">かべジャンプ むずかしい</button>
+    <button class="back rk" data-game="stick_0">棒人間ラン やさしい</button>
+    <button class="back rk" data-game="stick_1">棒人間ラン ふつう</button>
+    <button class="back rk" data-game="stick_2">棒人間ラン むずかしい</button>
+    <button class="back rk" data-game="sand_0">砂テトリス やさしい</button>
+    <button class="back rk" data-game="sand_1">砂テトリス ふつう</button>
+    <button class="back rk" data-game="sand_2">砂テトリス むずかしい</button>
     <button class="back rk" data-game="swing_0">ロープスイング やさしい</button>
     <button class="back rk" data-game="swing_1">ロープスイング ふつう</button>
     <button class="back rk" data-game="swing_2">ロープスイング むずかしい</button>
@@ -271,6 +289,37 @@
   </div>
   <p class="cap">建物を長押しでロープ → はなして飛ぶ（うしろの暗い霧に注意）</p>
   <details class="rkBox" data-kind="swing"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
+</div>
+
+<div id="stick" class="screen hidden">
+  <button class="back" id="backSk">← もどる</button><br>
+  <div>
+    <button class="back skLv" data-lv="0">やさしい</button>
+    <button class="back skLv on" data-lv="1">ふつう</button>
+    <button class="back skLv" data-lv="2">むずかしい</button>
+  </div>
+  <div class="stage">
+    <canvas id="skCanvas" width="360" height="520"></canvas>
+    <div class="popup hidden" id="popSk"><b></b><button id="againSk">もう一度</button></div>
+  </div>
+  <p class="cap">タップでジャンプ！かべに当たったらタップ → かべキックで登れるよ（しないとずりずり落ちる）</p>
+  <details class="rkBox" data-kind="stick"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
+</div>
+
+<div id="water" class="screen hidden">
+  <button class="back" id="backWt">← もどる</button><br>
+  <div>
+    <button class="back wtLv" data-lv="0">やさしい</button>
+    <button class="back wtLv on" data-lv="1">ふつう</button>
+    <button class="back wtLv" data-lv="2">むずかしい</button>
+  </div>
+  <div class="stage">
+    <canvas id="wtCanvas" width="336" height="504"></canvas>
+    <div class="popup hidden" id="popWt"><b></b><button id="againWt">もう一度</button></div>
+  </div>
+  <div id="wtBtns"><button class="back" id="wtL">◀</button><button class="back" id="wtRot">⟳ まわす</button><button class="back" id="wtDown">▼ はやく</button><button class="back" id="wtR">▶</button></div>
+  <p class="cap">同じ色の砂が、左のかべ〜右のかべまでつながると、はじけて消えるよ</p>
+  <details class="rkBox" data-kind="sand"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
 <div id="hk" class="screen hidden">
@@ -1135,7 +1184,7 @@ const SUPABASE_KEY = "sb_publishable_MQIJ4oql2CTkvpnHcht7qg_kg7gdwB3";
 const online = !!(SUPABASE_URL && SUPABASE_KEY);
 
 // ゲーム名 → このブラウザに保存している最高スコアの名前
-const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5", climb_0: "climbBest0", climb_1: "climbBest1", climb_2: "climbBest2", swing_0: "swingBest0", swing_1: "swingBest1", swing_2: "swingBest2" };
+const GAME_KEYS = { ball_0: "ballBestEasy", ball_1: "ballBest", ball_2: "ballBestHard", g2048_4: "best2048", g2048_5: "best2048_5", climb_0: "climbBest0", climb_1: "climbBest1", climb_2: "climbBest2", swing_0: "swingBest0", swing_1: "swingBest1", swing_2: "swingBest2", stick_0: "stickBest0", stick_1: "stickBest1", stick_2: "stickBest2", sand_0: "sandBest0", sand_1: "sandBest1", sand_2: "sandBest2" };
 
 // 通信：関数を呼ぶだけ
 async function api(fn, args, keepalive) {
@@ -1195,7 +1244,7 @@ function setLocalBests(scores) {
   loadBest();
   loadBest2048();
   loadClBest();
-  loadSwBest();
+  loadSwBest(); loadSkBest(); loadWtBest();
 }
 
 // 起動したら、サーバーの記録と高いほうにそろえる
@@ -1216,7 +1265,7 @@ async function syncFromServer() {
     loadBest();
     loadBest2048();
     loadClBest();
-    loadSwBest();
+    loadSwBest(); loadSkBest(); loadWtBest();
   } catch (e) {}
 }
 
@@ -1260,7 +1309,7 @@ async function fillRanking(box, game) {
 function loadRanking() { return fillRanking(document.getElementById("rankList"), rankGame); }
 
 // ゲーム画面の下のランキング（ふだんはたたんである）
-const RK_GAME = { ball: () => "ball_" + ballLv, g2048: () => "g2048_" + N, climb: () => "climb_" + clLv, swing: () => "swing_" + swLv };
+const RK_GAME = { ball: () => "ball_" + ballLv, g2048: () => "g2048_" + N, climb: () => "climb_" + clLv, swing: () => "swing_" + swLv, stick: () => "stick_" + skLv, sand: () => "sand_" + wtLv };
 function refreshRk(kind) {
   document.querySelectorAll('.rkBox[open][data-kind="' + kind + '"]').forEach(d => fillRanking(d.querySelector(".rkList"), RK_GAME[kind]()));
 }
@@ -2170,16 +2219,509 @@ const swRelease = e => { if (e.pointerId === swPtr) { swPtr = null; swHold = fal
 document.addEventListener("pointerup", swRelease);
 document.addEventListener("pointercancel", swRelease);
 
+
+// ───── ここから棒人間ラン ─────
+const stick = document.getElementById("stick");
+const skCanvas = document.getElementById("skCanvas");
+const skCtx = skCanvas.getContext("2d");
+const SK_W = 360, SK_H = 520, SK_BASE = 450, SK_DEATH = 560;   // 画面 / いちばん低い屋上の高さ / ここより下に落ちたらアウト
+const SK_G = 1500, SK_JV = 530, SK_KV = 500, SK_SLIDE = 70, SK_PW = 10, SK_PH = 24, SK_M = 24;   // 24pxで1m
+// speed=走る速さ、gap=ビルのあいだの穴、bomb=爆弾が出るかくりつ
+const SK_LV = [
+  { name: "やさしい", key: "stickBest0", speed: 105, gapMin: 18, gapMax: 50, bomb: 0.15 },
+  { name: "ふつう", key: "stickBest1", speed: 120, gapMin: 28, gapMax: 70, bomb: 0.3 },
+  { name: "むずかしい", key: "stickBest2", speed: 135, gapMin: 38, gapMax: 88, bomb: 0.45 }
+];
+let skLv = 1, skState = "ready", skBest = 0, skScore = 0, skScale = 1, skLoopId = 0, skLast = 0;
+let skX = 0, skY = 0, skVY = 0, skGround = false, skBuf = 0, skCoyote = 0, skWallT = 0, skKick = 0, skPhase = 0, skDead = 0;
+let skCamX = 0, skCamY = 0, skMaxX = 0, skParts = [], skBlocks = [], skRng = 1;
+const skRand = () => { skRng = (skRng * 16807) % 2147483647; return skRng / 2147483647; };
+function loadSkBest() { skBest = 0; try { skBest = Number(localStorage.getItem(SK_LV[skLv].key)) || 0; } catch (e) {} }
+function skMore(toX) {                                   // ビルを、必要なぶんだけ先につくる
+  const L = SK_LV[skLv];
+  while (skBlocks.length === 0 || skBlocks[skBlocks.length - 1].x + skBlocks[skBlocks.length - 1].w < toX) {
+    const n = skBlocks.length;
+    if (n === 0) { skBlocks.push({ x: -200, w: 400, h: 60, bomb: null }); continue; }
+    const p = skBlocks[n - 1], ease = Math.min(1, n / 6);
+    const gap = L.gapMin + skRand() * (L.gapMax - L.gapMin) * (0.4 + 0.6 * ease);
+    const w = 70 + skRand() * 110;
+    const h = Math.max(30, Math.min(330, p.h + (skRand() * 290 - 110)));
+    let bomb = null;
+    if (n >= 3 && w >= 100 && skRand() < L.bomb) bomb = 35 + skRand() * (w - 70);
+    skBlocks.push({ x: p.x + p.w + gap, w, h, bomb });
+  }
+}
+function skReset() {
+  skRng = Math.floor(Math.random() * 2000000) + 7;
+  skBlocks = []; skMore(1400);
+  skX = 20; skY = SK_BASE - skBlocks[0].h; skVY = 0; skGround = true; skBuf = 0; skCoyote = 0; skWallT = 0; skKick = 0;
+  skMaxX = 0; skScore = 0; skParts = []; skDead = 0; skState = "ready"; hidePopup("popSk");
+  skCamX = skX - SK_W * 0.3; skCamY = Math.min(70, skY - SK_H * 0.62);
+}
+function skBoom(x, y) {
+  for (let i = 0; i < 26; i++) {
+    const a = Math.random() * 6.283, s = 60 + Math.random() * 220;
+    skParts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 0.7 + Math.random() * 0.4, t: 0, c: i % 3 ? "#e64a4a" : "#2b2640" });
+  }
+}
+function skDust(x, y, n) {
+  for (let i = 0; i < n; i++) skParts.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 40, life: 0.35, t: 0, c: "#b8b2c8", dust: 1 });
+}
+function skDie(boom) {
+  skState = "dead"; skDead = 0.5;
+  if (boom) skBoom(skX, skY - SK_PH / 2);
+  if (skScore > skBest) {
+    skBest = skScore;
+    try { localStorage.setItem(SK_LV[skLv].key, skBest); } catch (e) {}
+    submitBest("stick_" + skLv, skBest);
+  }
+  showPopup("popSk", "ゲームオーバー　" + skScore + "m", 700);
+}
+function skStep(dt) {
+  const L = SK_LV[skLv];
+  const speed = L.speed * (1 + Math.min(0.5, skMaxX / 9000));
+  skMore(skX + 900);
+  if (skBuf > 0) skBuf -= dt;
+  skCoyote = skGround ? 0.08 : skCoyote - dt;
+  skWallT -= dt; skKick -= dt;
+  // タップ: 地面ならジャンプ、かべにくっついていたらかべキック
+  if (skBuf > 0) {
+    if (skCoyote > 0) { skVY = -SK_JV; skGround = false; skCoyote = 0; skBuf = 0; }
+    else if (skWallT > 0 && skBuf > 0.07) { skVY = -SK_KV; skKick = 0.2; skWallT = 0; skBuf = 0; skDust(skX + SK_PW / 2, skY - 10, 5); }
+  }
+  // 横
+  const vx = skKick > 0 ? -speed * 0.9 : speed;
+  let nx = skX + vx * dt;
+  for (const b of skBlocks) {
+    const top = SK_BASE - b.h;
+    if (skY <= top + 0.5) continue;                                     // 屋上より上にいる
+    if (vx > 0 && skX + SK_PW / 2 <= b.x + 0.5 && nx + SK_PW / 2 > b.x) { nx = b.x - SK_PW / 2; skWallT = 0.12; }
+    else if (vx < 0 && skX - SK_PW / 2 >= b.x + b.w - 0.5 && nx - SK_PW / 2 < b.x + b.w) { nx = b.x + b.w + SK_PW / 2; skKick = 0; }
+  }
+  skX = nx;
+  if (skX > skMaxX) { skMaxX = skX; skScore = Math.floor(skMaxX / SK_M); }
+  // 縦
+  skVY += SK_G * dt;
+  if (skWallT > 0 && !skGround && skVY > SK_SLIDE) { skVY = SK_SLIDE; if (Math.random() < 0.25) skDust(skX + SK_PW / 2, skY - 4, 1); }
+  let ny = skY + skVY * dt, floor = Infinity;
+  for (const b of skBlocks) {
+    const top = SK_BASE - b.h;
+    if (skX + SK_PW / 2 > b.x && skX - SK_PW / 2 < b.x + b.w && skY <= top + 0.5 && ny >= top) floor = Math.min(floor, top);
+  }
+  let landed = false;
+  if (ny >= floor) { ny = floor; if (skVY > 160 && !skGround) skDust(skX, floor, 5); skVY = 0; landed = true; }
+  skY = ny; skGround = landed;
+  skPhase += dt * (skGround ? 11 : 0);
+  // 爆弾
+  for (const b of skBlocks) {
+    if (b.bomb === null) continue;
+    const bx = b.x + b.bomb, by = SK_BASE - b.h - 8;
+    if (Math.abs(skX - bx) < 12 && skY - 2 > by - 9 && skY - SK_PH < by + 9) { skDie(true); return; }
+  }
+  if (skY > SK_DEATH) skDie(false);
+}
+function skUpdate(dt) {
+  if (skState === "play") { const n = Math.ceil(dt * 120); for (let i = 0; i < n && skState === "play"; i++) skStep(dt / n); }
+  for (const p of skParts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.dust) p.vy += 600 * dt; }
+  skParts = skParts.filter(p => p.t < p.life);
+  if (skState !== "dead") {
+    skCamX += (skX - SK_W * 0.3 - skCamX) * Math.min(1, dt * 8);
+    skCamY += (Math.min(70, skY - SK_H * 0.62) - skCamY) * Math.min(1, dt * 4);
+  }
+}
+function skDrawMan(c, x, y, air, phase, wall) {
+  c.save(); c.translate(x, y);
+  c.strokeStyle = "#1d1a2b"; c.lineWidth = 2.2; c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.arc(1, -19.5, 3.6, 0, 6.283); c.stroke();
+  c.beginPath(); c.moveTo(0, -15.5); c.lineTo(-1, -7.5);
+  if (wall) {
+    c.moveTo(0, -13); c.lineTo(6, -18); c.moveTo(0, -13); c.lineTo(6, -11);   // かべに手をつく
+    c.moveTo(-1, -7.5); c.lineTo(-5, -2); c.moveTo(-1, -7.5); c.lineTo(3, -2);
+  } else if (air) {
+    c.moveTo(0, -13); c.lineTo(-6, -17); c.moveTo(0, -13); c.lineTo(6, -17);
+    c.moveTo(-1, -7.5); c.lineTo(-6, -2); c.moveTo(-1, -7.5); c.lineTo(4, -3);
+  } else {
+    const s = Math.sin(phase) * 5;
+    c.moveTo(0, -13); c.lineTo(s * 0.9, -8); c.moveTo(0, -13); c.lineTo(-s * 0.9, -8);
+    c.moveTo(-1, -7.5); c.lineTo(-1 + s, 0); c.moveTo(-1, -7.5); c.lineTo(-1 - s, 0);
+  }
+  c.stroke(); c.restore();
+}
+function skDraw() {
+  const c = skCtx, dpr = skCanvas.width / SK_W / skScale;
+  c.setTransform(skScale * dpr, 0, 0, skScale * dpr, 0, 0);
+  c.fillStyle = "#fff"; c.fillRect(0, 0, SK_W, SK_H);
+  const cx = Math.round(skCamX), cy = Math.round(skCamY);
+  for (const b of skBlocks) {
+    const x = b.x - cx, top = SK_BASE - b.h - cy;
+    if (x > SK_W || x + b.w + 6 < 0) continue;
+    c.fillStyle = "#e4e1ec"; c.fillRect(x + b.w, top + 6, 6, SK_H);
+    c.fillStyle = "#2b2640"; c.fillRect(x, top, b.w, SK_H - top + 20);
+    if (b.bomb !== null) {
+      const bx = x + b.bomb, by = top - 8;
+      c.fillStyle = "#e64a4a"; c.beginPath(); c.arc(bx, by, 8, 0, 6.283); c.fill();
+      c.fillStyle = "rgba(255,255,255,.55)"; c.beginPath(); c.arc(bx - 3, by - 3, 2.2, 0, 6.283); c.fill();
+      c.strokeStyle = "#2b2640"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(bx + 4, by - 7); c.lineTo(bx + 8, by - 12); c.stroke();
+      c.fillStyle = "#f5a623"; c.beginPath(); c.arc(bx + 8.5, by - 12.5, 2, 0, 6.283); c.fill();
+    }
+  }
+  if (skState !== "dead" && skState !== "over") skDrawMan(c, skX - cx, skY - cy, !skGround, skPhase, skWallT > 0 && !skGround && skKick <= 0);
+  for (const p of skParts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.c; const s = p.dust ? 3 : 4; c.fillRect(p.x - cx - s / 2, p.y - cy - s / 2, s, s); }
+  c.globalAlpha = 1;
+  c.fillStyle = "#2b2640"; c.font = "bold 18px sans-serif"; c.textAlign = "start";
+  c.fillText("距離 " + skScore + "m", 14, 30);
+  c.font = "13px sans-serif"; c.fillStyle = "#776e85";
+  c.fillText("最高 " + skBest + "m　" + SK_LV[skLv].name, 14, 50);
+  if (skState === "ready") {
+    c.fillStyle = "rgba(255,255,255,.94)"; c.beginPath(); c.roundRect(40, 120, 280, 104, 16); c.fill();
+    c.fillStyle = "#2b2640"; c.textAlign = "center"; c.font = "bold 20px sans-serif"; c.fillText("タップでスタート！", 180, 152);
+    c.font = "13px sans-serif"; c.fillStyle = "#776e85";
+    c.fillText("タップでジャンプ", 180, 176);
+    c.fillText("かべに当たったらタップ → かべキックで登れる", 180, 196);
+    c.fillText("タップしないとずりずり落ちるよ", 180, 214);
+    c.textAlign = "start";
+  }
+}
+function skLoop(now) {
+  const dt = Math.min((now - skLast) / 1000, 0.05);
+  skLast = now;
+  skUpdate(dt); skDraw();
+  skLoopId = requestAnimationFrame(skLoop);
+}
+function skFit() {
+  if (stick.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(240, window.innerHeight - skCanvas.getBoundingClientRect().top - (document.body.classList.contains("big") ? 24 : 128));
+  skScale = Math.min(availW / SK_W, availH / SK_H);
+  const dpr = window.devicePixelRatio || 1;
+  skCanvas.style.width = SK_W * skScale + "px";
+  skCanvas.style.height = SK_H * skScale + "px";
+  skCanvas.parentElement.style.width = SK_W * skScale + "px";
+  skCanvas.width = Math.round(SK_W * skScale * dpr);
+  skCanvas.height = Math.round(SK_H * skScale * dpr);
+}
+window.addEventListener("resize", skFit);
+function skStop() { cancelAnimationFrame(skLoopId); }
+document.getElementById("openSk").onclick = () => {
+  home.classList.add("hidden");
+  stick.classList.remove("hidden");
+  document.body.classList.add("playing");
+  loadSkBest(); skReset(); skFit();
+  skStop(); skLast = performance.now(); skLoopId = requestAnimationFrame(skLoop);
+};
+document.getElementById("backSk").onclick = () => goHome();
+document.getElementById("againSk").onclick = () => skReset();
+document.querySelectorAll(".skLv").forEach(b => b.onclick = () => {
+  skLv = +b.dataset.lv;
+  document.querySelectorAll(".skLv").forEach(x => x.classList.toggle("on", x === b));
+  loadSkBest(); skReset(); refreshRk("stick");
+});
+document.addEventListener("pointerdown", e => {
+  if (stick.classList.contains("hidden") || e.target.closest("button, .popup, .rkBox")) return;
+  if (skState === "ready") { skState = "play"; skBuf = 0.12; return; }
+  if (skState === "play") skBuf = 0.12;
+});
+
+// ───── ここから砂テトリス ─────
+const water = document.getElementById("water");
+const wtCanvas = document.getElementById("wtCanvas");
+const wtCtx = wtCanvas.getContext("2d");
+const WT_C = 48, WT_R = 72, WT_U = 4, WT_PX = 7;          // よこ48つぶ × たて72つぶ、ブロック1こ＝4×4つぶ
+const WT_W = WT_C * WT_PX, WT_H = WT_R * WT_PX;
+const WT_COLORS = ["", "#f0b56a", "#ee7f94", "#7cc9a2", "#6fb4e3", "#b49ce2"];
+const WT_SHAPES = [
+  [[0,0],[1,0],[2,0],[3,0]], [[0,0],[1,0],[0,1],[1,1]], [[0,0],[1,0],[2,0],[1,1]],
+  [[0,0],[1,0],[2,0],[0,1]], [[0,0],[1,0],[2,0],[2,1]], [[1,0],[2,0],[0,1],[1,1]], [[0,0],[1,0],[1,1],[2,1]]
+];
+// colors=色の数（少ないほどそろいやすい）、fall=1秒に落ちるつぶ数
+const WT_LV = [
+  { name: "やさしい", key: "sandBest0", colors: 3, fall: 16 },
+  { name: "ふつう", key: "sandBest1", colors: 4, fall: 22 },
+  { name: "むずかしい", key: "sandBest2", colors: 5, fall: 30 }
+];
+let wtLv = 1, wtState = "ready", wtBest = 0, wtScore = 0, wtScale = 1, wtLoopId = 0, wtLast = 0, wtFrame = 0, wtAcc = 0, wtFast = false;
+let wtParts = [], wtShake = 0, wtPend = null, wtCool = 0, wtChainT = 0, wtCombo = 0, wtMsg = null;
+let wtGrid = new Uint8Array(WT_C * WT_R), wtPiece = null, wtNext = null, wtTick = 0, wtFlow = 1;
+const wtImgCanvas = document.createElement("canvas"); wtImgCanvas.width = WT_C; wtImgCanvas.height = WT_R;
+const wtImgCtx = wtImgCanvas.getContext("2d"), wtImg = wtImgCtx.createImageData(WT_C, WT_R);
+const wtRGB = WT_COLORS.map(h => h ? [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] : [0, 0, 0]);
+function loadWtBest() { wtBest = 0; try { wtBest = Number(localStorage.getItem(WT_LV[wtLv].key)) || 0; } catch (e) {} }
+function wtNew() {
+  const s = WT_SHAPES[Math.floor(Math.random() * WT_SHAPES.length)];
+  return { cells: s.map(c => c.slice()), color: 1 + Math.floor(Math.random() * WT_LV[wtLv].colors), x: 0, y: 0 };
+}
+function wtBlocked(p, px, py, cells) {                       // ブロックがはみ出す・つぶにぶつかる？
+  for (const [ux, uy] of cells) for (let j = 0; j < WT_U; j++) for (let i = 0; i < WT_U; i++) {
+    const gx = px + ux * WT_U + i, gy = py + uy * WT_U + j;
+    if (gx < 0 || gx >= WT_C || gy >= WT_R) return true;
+    if (gy >= 0 && wtGrid[gy * WT_C + gx]) return true;
+  }
+  return false;
+}
+function wtSpawn() {
+  wtPiece = wtNext || wtNew(); wtNext = wtNew();
+  const w = Math.max(...wtPiece.cells.map(c => c[0])) + 1;
+  wtPiece.x = Math.floor((WT_C / WT_U - w) / 2) * WT_U; wtPiece.y = -WT_U;
+  if (wtBlocked(wtPiece, wtPiece.x, wtPiece.y + 1, wtPiece.cells)) wtOver();
+}
+function wtReset() {
+  wtGrid.fill(0); wtParts = []; wtShake = 0; wtPend = null; wtCool = 0; wtChainT = 0; wtCombo = 0; wtMsg = null; wtScore = 0; wtPiece = null; wtNext = null; wtAcc = 0; wtFast = false; wtState = "ready"; hidePopup("popWt");
+  wtSpawn(); wtPiece.y = -WT_U;
+}
+function wtOver() {
+  wtState = "over";
+  if (wtScore > wtBest) {
+    wtBest = wtScore;
+    try { localStorage.setItem(WT_LV[wtLv].key, wtBest); } catch (e) {}
+    submitBest("sand_" + wtLv, wtBest);
+  }
+  showPopup("popWt", "ゲームオーバー　" + wtScore + "てん", 400);
+}
+function wtMove(d) {
+  if (wtState !== "play" || !wtPiece) return;
+  if (!wtBlocked(wtPiece, wtPiece.x + d * WT_U, wtPiece.y, wtPiece.cells)) wtPiece.x += d * WT_U;
+}
+function wtRotate() {
+  if (wtState !== "play" || !wtPiece) return;
+  let cells = wtPiece.cells.map(([x, y]) => [-y, x]);
+  const mx = Math.min(...cells.map(c => c[0])), my = Math.min(...cells.map(c => c[1]));
+  cells = cells.map(([x, y]) => [x - mx, y - my]);
+  for (const dx of [0, -1, 1, -2, 2]) {
+    if (!wtBlocked(wtPiece, wtPiece.x + dx * WT_U, wtPiece.y, cells)) { wtPiece.cells = cells; wtPiece.x += dx * WT_U; return; }
+  }
+}
+function wtLock() {
+  for (const [ux, uy] of wtPiece.cells) for (let j = 0; j < WT_U; j++) for (let i = 0; i < WT_U; i++) {
+    const gx = wtPiece.x + ux * WT_U + i, gy = wtPiece.y + uy * WT_U + j;
+    if (gy < 0) { wtOver(); return; }
+    wtGrid[gy * WT_C + gx] = wtPiece.color | (Math.floor(Math.random() * 4) << 4);
+  }
+  wtSpawn();
+}
+function wtDrop() {                                        // 下にスワイプ：いっきに落とす
+  if (wtState !== "play" || !wtPiece) return;
+  while (!wtBlocked(wtPiece, wtPiece.x, wtPiece.y + 1, wtPiece.cells)) wtPiece.y++;
+  wtLock();
+}
+// 砂のうごき：下があいていれば落ちる → ななめ下にくずれる
+function wtFlowStep() {
+  wtTick++;
+  const g = wtGrid;
+  for (let y = WT_R - 2; y >= 0; y--) {
+    const ltr = ((y + wtTick) & 1) === 0;
+    for (let k = 0; k < WT_C; k++) {
+      const x = ltr ? k : WT_C - 1 - k, i = y * WT_C + x, c = g[i];
+      if (!c) continue;
+      const b = i + WT_C;
+      if (!g[b]) { g[b] = c; g[i] = 0; continue; }
+      const d = (Math.random() < 0.5) ? -1 : 1;
+      let moved = false;
+      for (const s of [d, -d]) {
+        const nx = x + s;
+        if (nx >= 0 && nx < WT_C && !g[b + s] && !g[i + s]) { g[b + s] = c; g[i] = 0; moved = true; break; }
+      }
+    }
+  }
+}
+// 同じ色が左のかべから右のかべまでつながったところをさがす（すぐには消さない）
+function wtFind() {
+  const g = wtGrid, seen = new Uint8Array(WT_C * WT_R), found = [];
+  for (let y0 = 0; y0 < WT_R; y0++) {
+    const c = g[y0 * WT_C] & 15;
+    if (!c || seen[y0 * WT_C]) continue;
+    const comp = [y0 * WT_C]; seen[y0 * WT_C] = 1;
+    let reach = false;
+    for (let q = 0; q < comp.length; q++) {
+      const i = comp[q], x = i % WT_C, y = (i / WT_C) | 0;
+      if (x === WT_C - 1) reach = true;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= WT_C || ny < 0 || ny >= WT_R) continue;
+        const j = ny * WT_C + nx;
+        if (!seen[j] && (g[j] & 15) === c) { seen[j] = 1; comp.push(j); }
+      }
+    }
+    if (reach) found.push({ cells: comp, c });
+  }
+  return found;
+}
+function wtPop(found) {
+  const g = wtGrid;
+  let gained = 0;
+  for (const f of found) {
+    const step = f.cells.length > 260 ? 2 : 1;
+    f.cells.forEach((i, n) => {
+      if (n % step === 0) {
+        const x = i % WT_C, y = (i / WT_C) | 0, a = Math.random() * 6.283, sp = 25 + Math.random() * 110;
+        wtParts.push({ x, y, vx: (x - WT_C / 2) * 1.6 + Math.cos(a) * sp * 0.6, vy: -20 - Math.random() * 90 + Math.sin(a) * sp * 0.5, t: 0, life: 0.6 + Math.random() * 0.5, c: f.c, s: 1 + Math.random() * 1.6 });
+      }
+      g[i] = 0;
+    });
+    gained += f.cells.length;
+  }
+  wtCombo = wtChainT > 0 ? wtCombo + 1 : 1;             // 前のはじけから3秒いないにまた消えたら連鎖
+  wtChainT = 3; wtCool = 0.7; wtShake = 0.3 + Math.min(0.3, wtCombo * 0.06);
+  wtScore += Math.max(1, Math.round(gained / 8)) * wtCombo;
+  if (wtCombo >= 2) wtMsg = { text: wtCombo + "連鎖！", t: 0 };
+}
+function wtUpdate(dt) {
+  for (const p of wtParts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; }
+  wtParts = wtParts.filter(p => p.t < p.life);
+  wtShake = Math.max(0, wtShake - dt);
+  if (wtMsg) { wtMsg.t += dt; if (wtMsg.t > 1.4) wtMsg = null; }
+  if (wtChainT > 0) { wtChainT -= dt; if (wtChainT <= 0) wtCombo = 0; }
+  if (wtState !== "play") return;
+  if (wtPend) {                                        // 光っているあいだ、ワンテンポ待つ
+    wtPend.t += dt;
+    if (wtPend.t >= 0.4) { const f = wtPend.found; wtPend = null; wtPop(f); }
+    return;
+  }
+  const L = WT_LV[wtLv];
+  wtAcc += dt * L.fall * (wtFast ? 5 : 1);
+  while (wtAcc >= 1 && wtState === "play") {
+    wtAcc -= 1;
+    if (!wtBlocked(wtPiece, wtPiece.x, wtPiece.y + 1, wtPiece.cells)) wtPiece.y++;
+    else wtLock();
+  }
+  wtFlowStep(); wtFlowStep();
+  wtFrame++;
+  wtCool -= dt;
+  if (wtCool <= 0 && wtFrame % 6 === 0) { const f = wtFind(); if (f.length) wtPend = { found: f, t: 0 }; }
+}
+function wtDraw() {
+  const c = wtCtx, dpr = wtCanvas.width / WT_W / wtScale, d = wtImg.data, g = wtGrid;
+  for (let i = 0; i < WT_C * WT_R; i++) {
+    const v = g[i], o = i * 4;
+    if (!v) { d[o] = 255; d[o + 1] = 255; d[o + 2] = 255; d[o + 3] = 255; continue; }
+    const rgb = wtRGB[v & 15], k = 0.93 + (v >> 4) * 0.045;
+    d[o] = Math.min(255, rgb[0] * k); d[o + 1] = Math.min(255, rgb[1] * k); d[o + 2] = Math.min(255, rgb[2] * k); d[o + 3] = 255;
+  }
+  if (wtPend && Math.floor(wtPend.t / 0.07) % 2 === 0) {            // 消える前に、ぴかぴか光る
+    for (const f of wtPend.found) for (const i of f.cells) { const o = i * 4; d[o] = 255; d[o + 1] = 255; d[o + 2] = 255; }
+  }
+  if (wtPiece) {
+    const rgb = wtRGB[wtPiece.color];
+    for (const [ux, uy] of wtPiece.cells) for (let j = 0; j < WT_U; j++) for (let i = 0; i < WT_U; i++) {
+      const gx = wtPiece.x + ux * WT_U + i, gy = wtPiece.y + uy * WT_U + j;
+      if (gx < 0 || gx >= WT_C || gy < 0 || gy >= WT_R) continue;
+      const o = (gy * WT_C + gx) * 4; d[o] = rgb[0]; d[o + 1] = rgb[1]; d[o + 2] = rgb[2];
+    }
+  }
+  wtImgCtx.putImageData(wtImg, 0, 0);
+  const sh = wtShake > 0 ? wtShake * 14 : 0;
+  c.setTransform(wtScale * dpr, 0, 0, wtScale * dpr, (Math.random() - 0.5) * sh * wtScale * dpr, (Math.random() - 0.5) * sh * wtScale * dpr);
+  c.imageSmoothingEnabled = false;
+  c.fillStyle = "#fff"; c.fillRect(-10, -10, WT_W + 20, WT_H + 20);
+  c.drawImage(wtImgCanvas, 0, 0, WT_W, WT_H);
+  for (const p of wtParts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = WT_COLORS[p.c]; c.fillRect(p.x * WT_PX, p.y * WT_PX, p.s * WT_PX * 0.8, p.s * WT_PX * 0.8); }
+  c.globalAlpha = 1;
+  c.fillStyle = "#2b2640"; c.font = "bold 18px sans-serif"; c.textAlign = "start";
+  c.fillText("てん " + wtScore, 12, 28);
+  c.font = "13px sans-serif"; c.fillStyle = "#776e85";
+  c.fillText("最高 " + wtBest + "　" + WT_LV[wtLv].name, 12, 48);
+  if (wtNext) {                                                       // つぎのブロック
+    c.fillStyle = WT_COLORS[wtNext.color];
+    for (const [ux, uy] of wtNext.cells) c.fillRect(WT_W - 70 + ux * 12, 14 + uy * 12, 11, 11);
+  }
+  if (wtMsg) {
+    const k = wtMsg.t, sc = 1 + Math.max(0, 0.4 - k) * 2.5;
+    c.save(); c.globalAlpha = Math.max(0, Math.min(1, (1.4 - k) * 2)); c.translate(WT_W / 2, 150 - k * 20); c.scale(sc, sc);
+    c.textAlign = "center"; c.font = "bold 34px sans-serif"; c.lineWidth = 6; c.strokeStyle = "#fff"; c.strokeText(wtMsg.text, 0, 0);
+    c.fillStyle = "#e8788f"; c.fillText(wtMsg.text, 0, 0); c.restore();
+  }
+  if (wtState === "ready") {
+    c.fillStyle = "rgba(255,255,255,.94)"; c.beginPath(); c.roundRect(28, 150, WT_W - 56, 124, 16); c.fill();
+    c.fillStyle = "#2b2640"; c.textAlign = "center"; c.font = "bold 20px sans-serif"; c.fillText("タップでスタート！", WT_W / 2, 184);
+    c.font = "13px sans-serif"; c.fillStyle = "#776e85";
+    c.fillText("ドラッグ：左右　タップ：まわす　下スワイプ：落とす", WT_W / 2, 208);
+    c.fillText("同じ色の砂が左のかべから右のかべまで", WT_W / 2, 232);
+    c.fillText("つながるとはじけて消えるよ（連続で消すと連鎖！）", WT_W / 2, 250);
+    c.textAlign = "start";
+  }
+}
+function wtLoop(now) {
+  const dt = Math.min((now - wtLast) / 1000, 0.05);
+  wtLast = now;
+  wtUpdate(dt); wtDraw();
+  wtLoopId = requestAnimationFrame(wtLoop);
+}
+function wtFit() {
+  if (water.classList.contains("hidden")) return;
+  const availW = Math.max(240, document.documentElement.clientWidth - 32);
+  const availH = Math.max(240, window.innerHeight - wtCanvas.getBoundingClientRect().top - (document.body.classList.contains("big") ? 24 : 128) - 62);
+  wtScale = Math.min(availW / WT_W, availH / WT_H);
+  const dpr = window.devicePixelRatio || 1;
+  wtCanvas.style.width = WT_W * wtScale + "px";
+  wtCanvas.style.height = WT_H * wtScale + "px";
+  wtCanvas.parentElement.style.width = WT_W * wtScale + "px";
+  wtCanvas.width = Math.round(WT_W * wtScale * dpr);
+  wtCanvas.height = Math.round(WT_H * wtScale * dpr);
+}
+window.addEventListener("resize", wtFit);
+function wtStop() { cancelAnimationFrame(wtLoopId); }
+document.getElementById("openWt").onclick = () => {
+  home.classList.add("hidden");
+  water.classList.remove("hidden");
+  document.body.classList.add("playing");
+  loadWtBest(); wtReset(); wtFit();
+  wtStop(); wtLast = performance.now(); wtLoopId = requestAnimationFrame(wtLoop);
+};
+document.getElementById("backWt").onclick = () => goHome();
+document.getElementById("againWt").onclick = () => wtReset();
+document.querySelectorAll(".wtLv").forEach(b => b.onclick = () => {
+  wtLv = +b.dataset.lv;
+  document.querySelectorAll(".wtLv").forEach(x => x.classList.toggle("on", x === b));
+  loadWtBest(); wtReset(); refreshRk("sand");
+});
+// 画面の操作：ドラッグ＝左右、タップ＝まわす、下スワイプ＝落とす
+let wtPtr = null, wtSX = 0, wtSY = 0, wtLX = 0, wtT0 = 0, wtMoved = 0;
+wtCanvas.addEventListener("pointerdown", e => {
+  if (wtPtr !== null || wtState === "over") return;
+  wtPtr = e.pointerId; wtSX = wtLX = e.clientX; wtSY = e.clientY; wtT0 = performance.now(); wtMoved = 0;
+  try { wtCanvas.setPointerCapture(e.pointerId); } catch (x) {}
+});
+wtCanvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== wtPtr) return;
+  const unit = WT_U * WT_PX * wtScale;
+  while (e.clientX - wtLX >= unit) { wtMove(1); wtLX += unit; wtMoved = 99; }
+  while (wtLX - e.clientX >= unit) { wtMove(-1); wtLX -= unit; wtMoved = 99; }
+});
+const wtUp = e => {
+  if (e.pointerId !== wtPtr) return;
+  wtPtr = null;
+  const dx = e.clientX - wtSX, dy = e.clientY - wtSY, t = performance.now() - wtT0;
+  if (wtState === "ready") { wtState = "play"; return; }
+  if (wtMoved) return;
+  if (dy > 50 && dy > Math.abs(dx) * 1.5 && t < 500) wtDrop();
+  else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && t < 400) wtRotate();
+};
+wtCanvas.addEventListener("pointerup", wtUp);
+wtCanvas.addEventListener("pointercancel", e => { if (e.pointerId === wtPtr) wtPtr = null; });
+// ボタン
+let wtRep = 0;
+function wtHold(id, fn) {
+  const b = document.getElementById(id);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); fn(); clearInterval(wtRep); wtRep = setInterval(fn, 110); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => clearInterval(wtRep)));
+}
+wtHold("wtL", () => wtMove(-1)); wtHold("wtR", () => wtMove(1));
+document.getElementById("wtRot").addEventListener("pointerdown", e => { e.preventDefault(); if (wtState === "ready") wtState = "play"; else wtRotate(); });
+const wtDown = document.getElementById("wtDown");
+wtDown.addEventListener("pointerdown", e => { e.preventDefault(); wtFast = true; });
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => wtDown.addEventListener(ev, () => { wtFast = false; }));
+
 // ── タイトルを押したら、どの画面からでもホームへ ──
 function goHome() {
   cancelAnimationFrame(loopId);
   clStop();
   swStop();
+  skStop();
+  wtStop();
   cancelAnimationFrame(hkLoopId);
   hkState = "menu"; hkPaused = false;
   document.body.classList.remove("playing", "swipe", "rkopen");
   document.querySelectorAll(".rkBox").forEach(d => d.open = false);
-  [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb, swing].forEach(el => el.classList.add("hidden"));
+  [jump, g2048, mine, sol, rankScreen, meScreen, hk, climb, swing, stick, water].forEach(el => el.classList.add("hidden"));
   home.classList.remove("hidden");
   window.scrollTo(0, 0);
 }
@@ -2201,7 +2743,7 @@ bigBtn.onkeydown = e => e.stopPropagation();
 try { if (localStorage.getItem("mgBig")) setBig(true); } catch (e) {}
 
 // ゲーム画面の中では、長押しメニューを出さない
-["jump", "g2048", "mine", "sol", "hk", "climb", "swing"].forEach(id => document.getElementById(id).addEventListener("contextmenu", e => e.preventDefault()));
+["jump", "g2048", "mine", "sol", "hk", "climb", "swing", "stick", "water"].forEach(id => document.getElementById(id).addEventListener("contextmenu", e => e.preventDefault()));
 
 syncFromServer();
 </script>
