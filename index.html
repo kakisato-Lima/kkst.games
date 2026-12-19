@@ -318,7 +318,7 @@
     <div class="popup hidden" id="popWt"><b></b><button id="againWt">もう一度</button></div>
   </div>
   <div id="wtBtns"><button class="back" id="wtL">◀</button><button class="back" id="wtRot">⟳ まわす</button><button class="back" id="wtDown">▼ はやく</button><button class="back" id="wtR">▶</button></div>
-  <p class="cap">同じ色の砂が、左のかべ〜右のかべまでつながると、はじけて消えるよ</p>
+  <p class="cap">同じ色の砂が、左のかべ〜右のかべまでつながると消えるよ。連続で消すと連鎖！赤い線より上にたまるとゲームオーバー</p>
   <details class="rkBox" data-kind="sand"><summary>🏆 ランキング</summary><div class="rkList"></div></details>
 </div>
 
@@ -2440,6 +2440,8 @@ const WT_LV = [
   { name: "むずかしい", key: "sandBest2", colors: 5, fall: 30 }
 ];
 let wtLv = 1, wtState = "ready", wtBest = 0, wtScore = 0, wtScale = 1, wtLoopId = 0, wtLast = 0, wtFrame = 0, wtAcc = 0, wtFast = false;
+const WT_LINE = 16;                                        // この線より上に砂がたまり続けるとゲームオーバー
+let wtOverT = 0;
 let wtParts = [], wtShake = 0, wtPend = null, wtCool = 0, wtChainT = 0, wtCombo = 0, wtMsg = null;
 let wtGrid = new Uint8Array(WT_C * WT_R), wtPiece = null, wtNext = null, wtTick = 0, wtFlow = 1;
 const wtImgCanvas = document.createElement("canvas"); wtImgCanvas.width = WT_C; wtImgCanvas.height = WT_R;
@@ -2465,7 +2467,7 @@ function wtSpawn() {
   if (wtBlocked(wtPiece, wtPiece.x, wtPiece.y + 1, wtPiece.cells)) wtOver();
 }
 function wtReset() {
-  wtGrid.fill(0); wtParts = []; wtShake = 0; wtPend = null; wtCool = 0; wtChainT = 0; wtCombo = 0; wtMsg = null; wtScore = 0; wtPiece = null; wtNext = null; wtAcc = 0; wtFast = false; wtState = "ready"; hidePopup("popWt");
+  wtGrid.fill(0); wtOverT = 0; wtParts = []; wtShake = 0; wtPend = null; wtCool = 0; wtChainT = 0; wtCombo = 0; wtMsg = null; wtScore = 0; wtPiece = null; wtNext = null; wtAcc = 0; wtFast = false; wtState = "ready"; hidePopup("popWt");
   wtSpawn(); wtPiece.y = -WT_U;
 }
 function wtOver() {
@@ -2571,6 +2573,10 @@ function wtUpdate(dt) {
   if (wtMsg) { wtMsg.t += dt; if (wtMsg.t > 1.4) wtMsg = null; }
   if (wtChainT > 0) { wtChainT -= dt; if (wtChainT <= 0) wtCombo = 0; }
   if (wtState !== "play") return;
+  let over = false;                                    // 線より上に砂があるか
+  for (let i = 0; i < WT_LINE * WT_C; i++) if (wtGrid[i]) { over = true; break; }
+  wtOverT = over ? wtOverT + dt : 0;
+  if (wtOverT > 1.5) { wtOver(); return; }
   if (wtPend) {                                        // 光っているあいだ、ワンテンポ待つ
     wtPend.t += dt;
     if (wtPend.t >= 0.4) { const f = wtPend.found; wtPend = null; wtPop(f); }
@@ -2613,6 +2619,13 @@ function wtDraw() {
   c.imageSmoothingEnabled = false;
   c.fillStyle = "#fff"; c.fillRect(-10, -10, WT_W + 20, WT_H + 20);
   c.drawImage(wtImgCanvas, 0, 0, WT_W, WT_H);
+  {                                                              // ゲームオーバーの線
+    const ly = WT_LINE * WT_PX, warn = wtOverT > 0, on = !warn || Math.floor(wtOverT / 0.15) % 2 === 0;
+    c.save(); c.strokeStyle = warn && on ? "#e0405a" : "rgba(224,64,90,.55)"; c.lineWidth = warn ? 3 : 2; c.setLineDash([8, 6]);
+    c.beginPath(); c.moveTo(0, ly); c.lineTo(WT_W, ly); c.stroke(); c.setLineDash([]);
+    c.fillStyle = warn ? "#e0405a" : "rgba(224,64,90,.7)"; c.font = "bold 11px sans-serif"; c.textAlign = "end";
+    c.fillText("ここをこえたらアウト", WT_W - 8, ly - 5); c.restore();
+  }
   for (const p of wtParts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = WT_COLORS[p.c]; c.fillRect(p.x * WT_PX, p.y * WT_PX, p.s * WT_PX * 0.8, p.s * WT_PX * 0.8); }
   c.globalAlpha = 1;
   c.fillStyle = "#2b2640"; c.font = "bold 18px sans-serif"; c.textAlign = "start";
